@@ -41,6 +41,8 @@ methods:
   # Wall-clock cap of 2 h per run; a timeout is recorded as a result.
   varselrf:        { timeout_hours: 2 }                      # varSelRF defaults
   vsurf:           { timeout_hours: 2 }                      # VSURF defaults, parallel
+  # VSURF with ranger as its forest engine: how much of VSURF's cost is the engine?
+  vsurf_ranger:    { timeout_hours: 2, RFimplem: ranger, only_datasets: [gemler_breast, rp_combined_phylum, rp_combined_order, rp_combined_genus] }
   vita:            { timeout_hours: 2, num_trees: 5000, alpha: 0.05 }   # ranger holdoutRF + Janitza p-values
   rrf:             { timeout_hours: 2 }                      # RRF defaults
   full:            {}
@@ -58,6 +60,7 @@ half_seeds: &half_seeds [0]
 # 1 h cap. VSURF gets 4 cores there, because every fork copies the table and 10 copies exceed 16 GB.
 lab_slow: &lab_slow
   vsurf: { timeout_hours: 1, n_cores: 4 }
+  vsurf_ranger: { timeout_hours: 1 }
   varselrf: { timeout_hours: 1 }
 
 datasets:

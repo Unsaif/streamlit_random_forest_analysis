@@ -74,7 +74,7 @@ def machine_label() -> str:
     return platform.processor() or platform.machine()
 
 
-R_METHODS = {"varselrf", "vsurf", "vita", "rrf"}
+R_METHODS = {"varselrf", "vsurf", "vsurf_ranger", "vita", "rrf"}
 
 
 class _TreeMemory:
@@ -381,7 +381,12 @@ def main(argv: list[str] | None = None) -> int:
             max_seeds: dict[str, int] = {}
         else:
             data_path = paths["comparison"]
-            run_methods = [m for m in methods if m in dcfg.get("methods", methods)]
+            only = {m: (cfg["methods"].get(m) or {}).get("only_datasets") for m in methods}
+            run_methods = [
+                m
+                for m in methods
+                if m in dcfg.get("methods", methods) and (only[m] is None or name in only[m])
+            ]
             run_seeds = [s for s in seeds if s in dcfg.get("seeds", seeds)]
             max_seeds = dcfg.get("max_seeds", {})  # per-method cap for slow methods
         for seed in run_seeds:

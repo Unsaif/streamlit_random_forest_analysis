@@ -113,11 +113,11 @@ def _r_packages_available() -> bool:
     return subprocess.run([rscript, "--vanilla", "-e", code], capture_output=True).returncode == 0
 
 
-@pytest.mark.parametrize("method", ["varselrf", "vsurf", "vita", "rrf"])
+@pytest.mark.parametrize("method", ["varselrf", "vsurf", "vsurf_ranger", "vita", "rrf"])
 def test_r_methods_find_the_signal_and_are_reproducible(method):
     if not _r_packages_available():
         pytest.skip("the R packages of the benchmark are not installed")
-    params = {"num_trees": 500} if method == "vita" else {}
+    params = {"vita": {"num_trees": 500}, "vsurf_ranger": {"RFimplem": "ranger"}}.get(method, {})
     first, signal, X, *_ = _select(method, params)
     second, *_ = _select(method, params)
     assert signal <= set(first.features) <= set(X.columns)

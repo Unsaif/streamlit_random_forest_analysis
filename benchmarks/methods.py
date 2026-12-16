@@ -388,6 +388,7 @@ METHODS: dict[str, Callable[..., Selection]] = {
     "l1_logistic": l1_logistic,
     "varselrf": _r_method("varselrf"),
     "vsurf": _r_method("vsurf"),
+    "vsurf_ranger": _r_method("vsurf"),  # RFimplem: ranger in the config
     "vita": _r_method("vita"),
     "rrf": _r_method("rrf"),
     "full": full,

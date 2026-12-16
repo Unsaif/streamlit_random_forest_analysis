@@ -73,7 +73,23 @@ lanes() {
   return $failed
 }
 vsurf_seeds() { local ok; ok="$(finished vsurf)"; [ -z "$ok" ] || bench --methods vsurf --datasets $ok --seeds 1 2; }
-combined_slow() { bench --methods varselrf vsurf --datasets $COMBINED --seeds 0; }
+vsurf_ranger() { bench --methods vsurf_ranger --datasets gemler_breast --seeds 0; }
+# VSURF runs with ranger on the combined tables if, on GEMLeR, that was at least three times faster
+# than the default engine and its test accuracy within one point.
+combined_slow() {
+  local engine
+  engine="$("$PY" - <<'PYTHON'
+import json
+a, b = (json.load(open(f"results/runs/gemler_breast/{m}/seed0.json")) for m in ("vsurf", "vsurf_ranger"))
+ok = a["status"] == b["status"] == "ok"
+fast = ok and a["extra"]["r_seconds"] >= 3 * b["extra"]["r_seconds"]
+same = ok and abs(a["metrics_test"]["accuracy"] - b["metrics_test"]["accuracy"]) <= 0.01
+print("vsurf_ranger" if fast and same else "vsurf")
+PYTHON
+)"
+  echo "VSURF engine on the combined tables: ${engine:=vsurf}"
+  bench --methods varselrf "$engine" --datasets $COMBINED --seeds 0
+}
 # Selection times at normal priority with nothing else of ours running; results/timings/.
 timings() {
   sed "s#^output_dir: results#output_dir: results/timings#" benchmarks/config.yaml > "$Q/timings.yaml"
@@ -82,7 +98,7 @@ timings() {
 }
 summaries() { "$PY" benchmarks/summarize.py && "$PY" benchmarks/variants.py summarize; }
 
-STAGES="small_seed0 variants vita lanes vsurf_seeds combined_slow timings summaries"
+STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds combined_slow timings summaries"
 
 case "${1:-}" in
   start)

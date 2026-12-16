@@ -60,8 +60,11 @@ if (spec$method == "varselrf") {
   common <- list(x = frame, y = y, RFimplem = impl, parallel = TRUE, ncores = cores,
                  verbose = FALSE)
   mtry <- max(floor(ncol(frame) / 3), 1)
+  # ranger grows the large forests of the first step with threads, which share the table; the many
+  # small forests of the second step run in forked processes with either engine.
+  first_step <- if (impl == "ranger") "ranger" else "FORK"
   thres <- do.call(VSURF_thres, c(common, list(
-    ntree.thres = 500, mtry = mtry, nfor.thres = 20, nmin = 1, clusterType = "FORK")))
+    ntree.thres = 500, mtry = mtry, nfor.thres = 20, nmin = 1, clusterType = first_step)))
   result$threshold_set <- I(as.integer(thres$varselect.thres))
   result$seconds_threshold <- elapsed(t0)
   write_out(result)

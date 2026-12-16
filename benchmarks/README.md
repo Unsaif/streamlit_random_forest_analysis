@@ -54,6 +54,7 @@ after subsampling.
 | `l1_logistic` | L1-regularised logistic regression; C by 5-fold CV with the one-standard-error rule; keep non-zero coefficients |
 | `varselrf` | varSelRF (R), package defaults: backward elimination on out-of-bag error |
 | `vsurf` | VSURF (R), package defaults, parallel; the prediction set is scored, the interpretation set is in `extra` |
+| `vsurf_ranger` | VSURF with ranger as its forest engine (GEMLeR and the combined tables only) |
 | `vita` | Vita: `ranger::holdoutRF` with 5,000 trees, Janitza p < 0.05; the p = 0 set is in `extra` |
 | `rrf` | regularised random forest, RRF (R), package defaults |
 | `full` | control: no selection |

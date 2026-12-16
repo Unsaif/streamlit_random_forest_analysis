@@ -33,6 +33,7 @@ METHODS = [  # key, label, colour, marker, hollow
     ("l1_logistic", "L1 logistic", "#008300", "P", False),
     ("varselrf", "varSelRF", "#6250d6", "<", True),
     ("vsurf", "VSURF", "#e34948", "p", True),
+    ("vsurf_ranger", "VSURF (ranger engine)", "#e87ba4", "d", True),
     ("vita", "Vita", "#008300", "h", True),
     ("rrf", "RRF", "#2a78d6", ">", True),
     ("full", "No selection", "#52514e", "X", False),
