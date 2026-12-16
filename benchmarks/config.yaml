@@ -194,7 +194,7 @@ datasets:
     openml_id: 1485
     target: Class
     feature_type: "continuous (synthetic; 20 relevant, 480 probes)"
-    relevant_features_source: "inferred: the 20 features whose maximum |Pearson r| with another feature is >= 0.69 (all 480 others <= 0.09); rank-5 structure as documented (5 informative + 15 linear combinations)"
+    relevant_features_source: "inferred: the 20 features whose maximum |Pearson r| with another feature is >= 0.689 (all 480 others <= 0.092); derived by scripts/derive_madelon_relevant.py; rank-5 structure as documented (5 informative + 15 linear combinations)"
     relevant_features: [V29, V49, V65, V106, V129, V154, V242, V282, V319, V337, V339, V379, V434, V443, V452, V454, V456, V473, V476, V494]
 
   gisette:
