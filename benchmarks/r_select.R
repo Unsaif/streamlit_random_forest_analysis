@@ -20,6 +20,12 @@ cores <- as.integer(spec$n_jobs)
 frame <- as.data.frame(read_parquet(spec$data))
 y <- factor(frame[[".y"]])
 frame[[".y"]] <- NULL
+if (spec$method == "vsurf") {
+  # VSURF runs its forests in forked processes. With R's default generator each fork seeds itself
+  # from the clock, so a run could not be reproduced; L'Ecuyer streams derive from the seed (and
+  # depend on the number of cores).
+  RNGkind("L'Ecuyer-CMRG")
+}
 set.seed(spec$seed)
 
 positions <- function(names) as.integer(sub("^V", "", names))
