@@ -52,8 +52,25 @@ after subsampling.
 | `rfecv` | scikit-learn `RFECV`, S2 forest, `step=0.1`, 5-fold stratified CV on train |
 | `perm_threshold` | S2 forest on train; keep features with permutation importance > 0 on validation (reuses `fastforest_perm`'s importances when available: identical values) |
 | `l1_logistic` | L1-regularised logistic regression; C by 5-fold CV with the one-standard-error rule; keep non-zero coefficients |
+| `varselrf` | varSelRF (R), package defaults: backward elimination on out-of-bag error |
+| `vsurf` | VSURF (R), package defaults, parallel; the prediction set is scored, the interpretation set is in `extra` |
+| `vita` | Vita: `ranger::holdoutRF` with 5,000 trees, Janitza p < 0.05; the p = 0 set is in `extra` |
+| `rrf` | regularised random forest, RRF (R), package defaults |
 | `full` | control: no selection |
 | `random` | control: a random subset the size of `fastforest_mdi`'s final set for the same seed |
+
+The four R methods run through `r_select.R` on the training rows, with a wall-clock cap of 2 h per
+run; a timeout is recorded as a result. They need `Rscript` with the packages varSelRF, VSURF,
+ranger, RRF, arrow and jsonlite (`source benchmarks/activate_r.sh` after the set-up in
+`paper/softwarex/revision/HANDOVER.md`).
+
+## FastForest variants
+
+```bash
+python benchmarks/variants.py run sweep         # bounds 0 to 0.05 on six tables
+python benchmarks/variants.py run sensitivity   # max_features, n_estimators, redundancy step
+python benchmarks/variants.py summarize         # sweep.csv, sensitivity.csv and per-run tables
+```
 
 ## Layout of the results
 
@@ -62,7 +79,11 @@ results/
   runs/<dataset>/<method>/seed<k>.json        one file per run (resumable: existing files are skipped)
   runs_scalability/<dataset>/<method>/seed<k>.json
   specs/                                      the exact worker inputs
+  variants/<group>/<variant>/                 the bound sweep and the sensitivity runs, same layout
   summary/per_run.csv  summary.csv  stability.csv  datasets.csv  scalability.csv
+  summary/paired.csv                          FastForest minus each method, seed by seed, with tests
+  summary/bound.csv                           FastForest runs that met the validation bound
+  summary/recovery.csv  recovery_summary.csv  Madelon's relevant features found
   summary/fig_reduction_vs_accuracy.{png,pdf}  fig_stability.png
   env.json                                    hardware, versions, command, config hash
 benchmarks/data/
