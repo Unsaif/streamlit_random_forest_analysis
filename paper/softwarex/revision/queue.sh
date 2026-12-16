@@ -118,13 +118,22 @@ PYTHON
   run)
     source benchmarks/activate_r.sh
     caffeinate -i -w $$ &
+    # Swap grows with the R processes; stop before it fills the disk. `start` resumes.
+    ( while sleep 20; do
+        free=$(df -m "$ROOT" | awk 'NR==2 {print $4}')
+        if [ "$free" -lt 2048 ]; then
+          echo "$(date '+%F %T') LOW DISK: ${free} MB free, queue stopped"
+          /bin/bash "$SELF" stop
+        fi
+      done ) &
+    guard=$!
     for stage in $STAGES; do
       [ -f "$Q/done/$stage" ] && continue
       echo "$stage" > "$Q/stage"
       echo "$(date '+%F %T') stage $stage"
       if "$stage"; then date '+%F %T' > "$Q/done/$stage"; else echo "$(date '+%F %T') stage $stage FAILED"; fi
     done
-    date '+%F %T' > "$Q/finished"; rm -f "$Q/stage" "$Q/queue.pid"
+    date '+%F %T' > "$Q/finished"; rm -f "$Q/stage" "$Q/queue.pid"; kill "$guard"
     echo "$(date '+%F %T') queue finished"
     ;;
   status)
@@ -134,7 +143,7 @@ PYTHON
     echo "current runs (elapsed):"
     ps -axo etime=,command= | grep -E "ython [^ ]*[r]un_benchmark.py --worker" | sed -E 's#^ *([^ ]+) .*/specs/(.*)\.json#  \1  \2#'
     echo "last log lines:"; grep -E " \| |stage|done in" "$Q/queue.log" | tail -5
-    grep -E "\| (error|timeout) |FAILED|Traceback" "$Q/queue.log" | tail -5 | sed 's/^/  not ok: /'
+    grep -E "\| (error|timeout) |FAILED|Traceback|LOW DISK" "$Q/queue.log" | tail -5 | sed 's/^/  not ok: /'
     df -h "$ROOT" | awk 'NR==2 {print "free disk: " $4}'
     ;;
   stop)

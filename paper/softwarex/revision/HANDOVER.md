@@ -33,6 +33,8 @@ closing; after a reboot or logout, `start` continues it. From the repository roo
 
 Finished runs are never repeated. Log: `results/queue/queue.log`; each run's own output is next to
 its result in `results/runs/`. The laptop must stay plugged in with the lid open.
+Below 2 GB of free disk the queue stops itself and says so in the log and in `status`; free some
+space and `start` it again.
 
 Stages, in order (reduced design, 2026-12-16):
 
