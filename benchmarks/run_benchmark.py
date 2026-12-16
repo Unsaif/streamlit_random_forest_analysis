@@ -418,7 +418,11 @@ def main(argv: list[str] | None = None) -> int:
             "split": cfg["split"],
             "rf_params": cfg["final_model"],
             "fastforest": cfg["fastforest"],
-            "params": cfg["methods"].get(method, {}),
+            # a dataset can override a method's settings (time cap, cores)
+            "params": {
+                **cfg["methods"].get(method, {}),
+                **cfg["datasets"][name].get("method_params", {}).get(method, {}),
+            },
             "n_jobs": cfg.get("n_jobs", -1),
             "reference_n_features": reference,
             "cache_dir": str(output_dir / "cache" / name),

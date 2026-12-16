@@ -54,6 +54,11 @@ lab_seeds: &lab_seeds [0, 1, 2, 3, 4]
 # the sequenced-genome (150k) and gut-MAG (90k) tables are its two halves, so they keep seed 0 as
 # a robustness check. This cuts the remaining run time from ~35 h to ~18 h.
 half_seeds: &half_seeds [0]
+# varSelRF and VSURF on the 12,000 training rows of the combined tables (2026-12-16): seed 0 with a
+# 1 h cap. VSURF gets 4 cores there, because every fork copies the table and 10 copies exceed 16 GB.
+lab_slow: &lab_slow
+  vsurf: { timeout_hours: 1, n_cores: 4 }
+  varselrf: { timeout_hours: 1 }
 
 datasets:
   body_site:
@@ -75,6 +80,7 @@ datasets:
     target: Phylum
     feature_type: "binary (reaction presence)"
     scalability: true
+    method_params: *lab_slow
     seeds: *lab_seeds
 
   rp_combined_order:
@@ -88,6 +94,7 @@ datasets:
     target: Order
     feature_type: "binary (reaction presence)"
     scalability: true
+    method_params: *lab_slow
     seeds: *lab_seeds
 
   rp_150k_phylum:
@@ -153,6 +160,7 @@ datasets:
     target: Genus
     feature_type: "binary (reaction presence)"
     scalability: false
+    method_params: *lab_slow
     seeds: *lab_seeds
     max_seeds: { l1_logistic: 1 }   # seed 0 only: ~45-90 min per run at 64-105 classes (Tim, 2026-10-16)
 

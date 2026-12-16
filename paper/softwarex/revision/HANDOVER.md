@@ -6,8 +6,7 @@ Branch `claude/project-thread-w9ev7v`, from `bench/evaluation` (db00ed2).
 
 Implemented:
 - `varselrf`, `vsurf`, `vita`, `rrf` as benchmark methods (`benchmarks/r_select.R`, `methods.py`),
-  with a 2 h cap each (`config.yaml`). **The R code parses but has never been run on data.**
-  Start with the Madelon smoke test below.
+  with a 2 h cap each (`config.yaml`). Run on data and tested on the M2 Pro on 2026-12-16.
 - The runner records the chip (`machine`), samples the memory of R child processes, takes a
   per-method `timeout_hours`, and evaluates VSURF's interpretation set and Vita's p = 0 set too.
 - FastForest parameters can be overridden per method entry, including `forest: {...}`; its own
@@ -22,6 +21,37 @@ Not started: new-baseline results, bound sweep, sensitivity runs, paired tests a
 the stable-core feature and its tests, figures, REPORT.md. `summarize.py` and `make_figures.py` do
 not know the new methods yet (labels, `r_seconds`). No tests cover the new code; the 92 existing
 tests passed before these changes and were not re-run after them.
+
+## Running, checking and stopping the benchmarks (M2 Pro, from 2026-12-16 19:07)
+
+All remaining runs are one queue, detached from any terminal or Claude session. It survives both
+closing; after a reboot or logout, `start` continues it. From the repository root:
+
+    bash paper/softwarex/revision/queue.sh status
+    bash paper/softwarex/revision/queue.sh stop
+    bash paper/softwarex/revision/queue.sh start
+
+Finished runs are never repeated. Log: `results/queue/queue.log`; each run's own output is next to
+its result in `results/runs/`. The laptop must stay plugged in with the lid open.
+
+Stages, in order (reduced design, 2026-12-16):
+
+| Stage | Runs |
+| --- | --- |
+| `small_seed0` | VSURF and varSelRF, seed 0, GEMLeR, Gisette, body site (2 h cap) |
+| `variants` | bound sweep and sensitivity runs, FastForest only |
+| `vita` | Vita, all tables, the seeds of the existing comparison |
+| `lanes` | RRF, all tables and seeds; varSelRF seeds 1 and 2 on the small tables. Three at a time, so these times are not reported |
+| `vsurf_seeds` | VSURF seeds 1 and 2 on the small tables |
+| `combined_slow` | varSelRF and VSURF, seed 0, the three combined APOLLO tables, 1 h cap, VSURF on 4 cores |
+| `timings` | clean timings, seed 0, seven main tables, into `results/timings/` |
+| `summaries` | summary CSVs |
+
+VSURF and varSelRF get seeds 1 and 2 only on tables where their seed 0 finished within the cap.
+
+On this Mac Python is the original campaign's `.venv`; only R comes from `.venv-bench`
+(`benchmarks/activate_r.sh`). Homebrew has no micromamba binary for macOS 14.2: use the official one
+from github.com/mamba-org/micromamba-releases.
 
 ## Set-up (from the repository root)
 

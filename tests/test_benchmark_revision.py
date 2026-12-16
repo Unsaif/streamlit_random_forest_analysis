@@ -84,7 +84,8 @@ def test_variants_run_and_summarize(tmp_path, monkeypatch):
                        "enforce_bound": True},
         "methods": {"fastforest_mdi": {"importance": "mdi"}, "full": {}},
         "datasets": {"sample": {"name": "s", "source": "t", "kind": "csv", "target": "Body site",
-                                "path": str(sample_path()), "feature_type": "continuous"}},
+                                "path": str(sample_path()), "feature_type": "continuous",
+                                "method_params": {"fastforest_mdi": {"cluster_threshold": None}}}},
     }  # fmt: skip
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(config))
@@ -97,6 +98,7 @@ def test_variants_run_and_summarize(tmp_path, monkeypatch):
     assert table.loc["bound_0.5", "n_features_mean"] <= table.loc["bound_0", "n_features_mean"]
     assert table.loc["bound_0.5", "q_final_mean"] == pytest.approx(0.99)
     per_run = pd.read_csv(tmp_path / "results" / "summary" / "sweep_per_run.csv")
+    assert (per_run["n_dropped_redundant"] == 0).all()  # the dataset's own setting was applied
     assert per_run["own_val_accuracy"].notna().all() and not (tmp_path / "results/runs").exists()
 
 
