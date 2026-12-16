@@ -66,6 +66,53 @@ def peak_rss_mb() -> float:
     return rss / 1e6 if platform.system() == "Darwin" else rss / 1e3
 
 
+def machine_label() -> str:
+    """Chip name recorded with every run, so timings from different machines are never mixed."""
+    if platform.system() == "Darwin":
+        cmd = ["sysctl", "-n", "machdep.cpu.brand_string"]
+        return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+    return platform.processor() or platform.machine()
+
+
+R_METHODS = {"varselrf", "vsurf", "vita", "rrf"}
+
+
+class _TreeMemory:
+    """Peak resident memory of this process and its descendants, sampled every 0.5 s.
+
+    Pages shared between forked R workers are counted once per worker, so the figure is an upper
+    bound for methods that fork.
+    """
+
+    def __init__(self, interval: float = 0.5):
+        import threading
+
+        self._interval, self._peak, self._stop = interval, 0.0, threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        import psutil
+
+        me = psutil.Process()
+        while not self._stop.wait(self._interval):
+            total = 0
+            try:
+                for proc in [me, *me.children(recursive=True)]:
+                    try:
+                        total += proc.memory_info().rss
+                    except psutil.Error:
+                        continue
+            except psutil.Error:
+                continue
+            self._peak = max(self._peak, total / 1e6)
+
+    def stop(self) -> float:
+        self._stop.set()
+        self._thread.join()
+        return self._peak
+
+
 # ------------------------------------------------------------------------------ worker
 def worker(spec_path: Path) -> int:
     """Run one (dataset, method, seed) and write its result file."""
@@ -99,7 +146,9 @@ def worker(spec_path: Path) -> int:
         "fastforest": spec["fastforest"],
         "reference_n_features": spec.get("reference_n_features"),
         "cache_dir": spec.get("cache_dir"),
+        "r_output": str(out.with_suffix(".r.json")),
     }
+    memory = _TreeMemory() if spec["method"] in R_METHODS else None
     t0 = time.perf_counter()
     status = "ok"
     error = None
@@ -118,12 +167,14 @@ def worker(spec_path: Path) -> int:
         log.exception("%s failed", spec["method"])
         status, error, selection = "error", f"{type(exc).__name__}: {exc}", None
     select_seconds = time.perf_counter() - t0
+    tree_rss_mb = memory.stop() if memory else None
 
     record = {
         "dataset": spec["dataset"],
         "method": spec["method"],
         "seed": spec["seed"],
         "scalability": spec["scalability"],
+        "machine": machine_label(),
         "status": status,
         "error": error,
         "n_rows": int(len(y)),
@@ -160,7 +211,17 @@ def worker(spec_path: Path) -> int:
                 "extra": selection.extra,
             }
         )
+        for key in ("interpretation_set", "p0_set"):  # secondary sets of VSURF and Vita
+            subset = [c for c in X.columns if c in set(selection.extra.get(key) or [])]
+            if subset:
+                model = make_rf(spec["rf_params"], spec["seed"], spec["n_jobs"])
+                model.fit(X_train[subset], y_train)
+                selection.extra[f"{key}_metrics_test"] = compute_metrics(
+                    y_test, model.predict(X_test[subset])
+                )
     record["peak_rss_mb"] = peak_rss_mb()
+    if tree_rss_mb is not None:  # the selection ran in R: worker plus its child processes
+        record["peak_rss_mb"] = max(record["peak_rss_mb"], tree_rss_mb)
     record["load_avg_start"] = [round(x, 2) for x in load_avg_start]  # 1, 5, 15 min
     record["load_avg_end"] = [round(x, 2) for x in os.getloadavg()]
     record["wall_seconds_total"] = time.perf_counter() - t_load
@@ -241,6 +302,7 @@ def launch(spec: dict, spec_path: Path, timeout_hours: float) -> str:
                         "method": spec["method"],
                         "seed": spec["seed"],
                         "scalability": spec["scalability"],
+                        "machine": machine_label(),
                         "status": "timeout",
                         "timeout_hours": timeout_hours,
                     },
@@ -363,7 +425,8 @@ def main(argv: list[str] | None = None) -> int:
         }
         spec_path = output_dir / "specs" / f"{name}__{method}__seed{seed}.json"
         t0 = time.perf_counter()
-        status = launch(spec, spec_path, cfg.get("timeout_hours", 12))
+        timeout = spec["params"].get("timeout_hours", cfg.get("timeout_hours", 12))
+        status = launch(spec, spec_path, timeout)
         counts[status] += 1
         log.info(
             "%s | %-16s | seed %d | %-7s | %.1f s",

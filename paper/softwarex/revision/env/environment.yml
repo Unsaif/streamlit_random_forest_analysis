@@ -1,0 +1,14 @@
+# Isolated Python + R environment for the benchmark; see ../HANDOVER.md
+name: fastforest-bench
+channels: [conda-forge, nodefaults]
+dependencies:
+  - python=3.12
+  - r-base=4.5
+  - r-ranger=0.18.0
+  - r-randomforest
+  - r-varselrf=0.7_9
+  - r-vsurf=1.2.2
+  - r-arrow
+  - r-jsonlite
+  - compilers   # RRF and vita are built from CRAN source
+  - make

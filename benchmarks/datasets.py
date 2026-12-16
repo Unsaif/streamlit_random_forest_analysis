@@ -93,12 +93,17 @@ def load_raw(cfg: dict, root: Path, cache_dir: Path) -> tuple[pd.DataFrame, pd.S
         from scipy import sparse
         from sklearn.datasets import fetch_openml
 
-        bunch = fetch_openml(
+        request = dict(
             data_id=cfg["openml_id"],
             data_home=root / cfg.get("data_home", "benchmarks/data/openml"),
             as_frame=False,
-            parser="auto",
         )
+        try:
+            bunch = fetch_openml(**request, parser="auto")
+        except TypeError:
+            # scikit-learn 1.9 with pandas 3: the pandas parser fails on Madelon's integer class
+            # labels ("expected string or bytes-like object, got 'int'"); the ARFF parser reads them
+            bunch = fetch_openml(**request, parser="liac-arff")
         data = bunch.data.toarray() if sparse.issparse(bunch.data) else np.asarray(bunch.data)
         X = pd.DataFrame(data, columns=[str(c) for c in bunch.feature_names])
         y = pd.Series(np.asarray(bunch.target).astype(str), name=cfg.get("target", "target"))

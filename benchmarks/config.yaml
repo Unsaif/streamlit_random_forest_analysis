@@ -37,6 +37,12 @@ methods:
   # hours (31 CPU-hours on one grid search, 2026-10-13), so the grid stops at C = 1 and the
   # solver is bounded to 100 iterations; the 1-SE choice on these tables lands at 0.1-1.
   l1_logistic:     { solver: liblinear, cv: 5, Cs: 4, log_c_min: -3, log_c_max: 0, max_iter: 100, rule: 1se }
+  # R packages, called through benchmarks/r_select.R on the training rows (Rscript on PATH).
+  # Wall-clock cap of 2 h per run; a timeout is recorded as a result.
+  varselrf:        { timeout_hours: 2 }                      # varSelRF defaults
+  vsurf:           { timeout_hours: 2 }                      # VSURF defaults, parallel
+  vita:            { timeout_hours: 2, num_trees: 5000, alpha: 0.05 }   # ranger holdoutRF + Janitza p-values
+  rrf:             { timeout_hours: 2 }                      # RRF defaults
   full:            {}
   random:          {}
 

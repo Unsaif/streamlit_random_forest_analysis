@@ -7,6 +7,11 @@ the method needs it, the validation split; the test split is never touched here.
 
 from __future__ import annotations
 
+import json
+import os
+import shutil
+import subprocess
+import tempfile
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -69,7 +74,10 @@ def _perm_cache_path(context: dict, seed: int) -> Path | None:
 # ------------------------------------------------------------------------- FastForest
 def _fastforest(importance: str):
     def select(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selection:
-        ff_params = dict(context["fastforest"])
+        # bound sweep and ablation configs override the defaults per method entry
+        overrides = {k: v for k, v in params.items() if k not in ("importance", "n_repeats")}
+        rf_params = {**rf_params, **overrides.pop("forest", {})}
+        ff_params = {**context["fastforest"], **overrides}
         ff = FastForest(
             bound=ff_params["bound"],
             criterion=ff_params["criterion"],
@@ -101,6 +109,11 @@ def _fastforest(importance: str):
                 "n_reinserted": len(result.reinserted),
                 "timings": result.timings,
                 "val_accuracy_final": result.metrics["final"]["val"]["accuracy"],
+                # FastForest's own forests, full and final, so the bound can be checked directly
+                "metrics_full_val": result.metrics["full"]["val"],
+                "metrics_full_test": result.metrics["full"]["test"],
+                "metrics_final_val": result.metrics["final"]["val"],
+                "metrics_final_test": result.metrics["final"]["test"],
             },
         )
 
@@ -293,6 +306,65 @@ def l1_logistic(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Se
     )
 
 
+# ------------------------------------------------------------------ R packages (Rscript)
+R_SCRIPT = Path(__file__).resolve().parent / "r_select.R"
+
+
+def _r_method(method: str):
+    """A selector implemented in ``r_select.R``; it sees the training rows only.
+
+    The table is handed over as a Parquet file with neutral column names (V1..Vp), because R
+    rewrites names such as ``EX_glc(e)``; the selection comes back as column positions.
+    """
+
+    def select(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selection:
+        rscript = os.environ.get("RSCRIPT") or shutil.which("Rscript")
+        if rscript is None:
+            raise RuntimeError("Rscript not found: put it on PATH or set RSCRIPT")
+        X_train, y_train = _train(X, y, splits)
+        table = X_train.set_axis([f"V{i + 1}" for i in range(X.shape[1])], axis=1)
+        table = table.astype(np.float64).reset_index(drop=True)
+        table[".y"] = np.char.add("c", np.asarray(y_train).astype(str))
+        cores = n_jobs if n_jobs and n_jobs > 0 else (os.cpu_count() or 1)
+        with tempfile.TemporaryDirectory(prefix="fastforest_r_") as tmp:
+            data, spec = Path(tmp) / "train.parquet", Path(tmp) / "spec.json"
+            # next to the run's result when known, so a timed-out VSURF run leaves its progress
+            out = Path(context.get("r_output") or Path(tmp) / "out.json")
+            out.unlink(missing_ok=True)
+            table.to_parquet(data)
+            del table
+            spec.write_text(
+                json.dumps(
+                    {
+                        "data": str(data),
+                        "method": method,
+                        "seed": int(seed),
+                        "n_jobs": int(params.get("n_cores", cores)),
+                        "params": params,
+                    }
+                )
+            )
+            subprocess.run([rscript, "--vanilla", str(R_SCRIPT), str(spec), str(out)], check=True)
+            result = json.loads(out.read_text())
+        if not result.pop("complete"):
+            raise RuntimeError(f"{method} stopped before its last step")
+        names = X.columns.to_numpy()
+
+        def to_names(positions) -> list[str]:
+            return names[np.asarray(positions, dtype=int) - 1].tolist()
+
+        features = to_names(result.pop("selected"))
+        for key in ("threshold_set", "interpretation_set", "p0_set"):
+            if key in result:
+                chosen = to_names(result.pop(key))
+                result[f"n_{key}"] = len(chosen)
+                if key != "threshold_set":
+                    result[key] = chosen  # evaluated as a secondary set by the worker
+        return Selection(features, result)
+
+    return select
+
+
 # ----------------------------------------------------------------------------- controls
 def full(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selection:
     return Selection(list(X.columns), {})
@@ -314,6 +386,10 @@ METHODS: dict[str, Callable[..., Selection]] = {
     "rfecv": rfecv,
     "perm_threshold": perm_threshold,
     "l1_logistic": l1_logistic,
+    "varselrf": _r_method("varselrf"),
+    "vsurf": _r_method("vsurf"),
+    "vita": _r_method("vita"),
+    "rrf": _r_method("rrf"),
     "full": full,
     "random": random,
 }
