@@ -24,6 +24,13 @@ All notable changes to FastForest are documented here. The format follows
 - Three-way split: the app shows validation metrics for every stage and test metrics at the end.
   Metrics are recorded on train, validation and test for every stage; only validation metrics
   drive decisions.
+- `fastforest.stable_core()` (module `fastforest.stability`) and `fastforest reduce --repeats N
+  [--core-threshold F]`: repeat the pipeline over N seeds and report the selection frequency of
+  every feature, the stable core and the mean pairwise Jaccard index of the selected sets.
+- `cluster_threshold=None` and `--no-redundancy` switch the redundancy step off. The default is
+  unchanged.
+- Benchmark: varSelRF, VSURF, Vita (Janitza p-values) and RRF as further baselines, run through
+  `benchmarks/r_select.R`.
 
 ### Behaviour changes (relative to the 2021 `random_forest_analysis.py`)
 All of these follow `PUBLICATION_PLAN.md` §3 and decisions D2–D6.

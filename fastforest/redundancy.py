@@ -30,8 +30,8 @@ class RedundancyResult:
         Clusters with two or more members, each ordered by importance (kept feature first).
     keep, drop : list of str
         Features kept and dropped.
-    threshold : float
-        Distance at which the dendrogram was cut.
+    threshold : float or None
+        Distance at which the dendrogram was cut (None when the step was switched off).
     linkage : numpy.ndarray or None
         SciPy linkage matrix (None when the step was skipped).
     distance : pandas.DataFrame or None
@@ -42,13 +42,13 @@ class RedundancyResult:
     clusters: list[list[str]]
     keep: list[str]
     drop: list[str]
-    threshold: float
+    threshold: float | None
     linkage: np.ndarray | None = field(default=None, repr=False)
     distance: pd.DataFrame | None = field(default=None, repr=False)
 
     @property
     def skipped(self) -> bool:
-        """True when fewer than :data:`MIN_FEATURES` features were available."""
+        """True when the step was switched off or had fewer than :data:`MIN_FEATURES` features."""
         return self.linkage is None
 
 
@@ -80,7 +80,7 @@ def find_redundant(
     X: pd.DataFrame,
     importances: pd.Series,
     *,
-    cluster_threshold: float = 0.01,
+    cluster_threshold: float | None = 0.01,
     linkage_method: str = "average",
 ) -> RedundancyResult:
     """Cluster correlated features and keep the most important member of each cluster.
@@ -92,8 +92,9 @@ def find_redundant(
     importances : pandas.Series
         Importance per feature from the model trained on these features (stage S4). Every
         column of ``X`` must be present.
-    cluster_threshold : float, default 0.01
-        Cut height on the ``1 - rho`` scale; 0.01 merges features with ``rho >= 0.99``.
+    cluster_threshold : float or None, default 0.01
+        Cut height on the ``1 - rho`` scale; 0.01 merges features with ``rho >= 0.99``. None
+        switches the step off: nothing is dropped.
     linkage_method : str, default "average"
         Linkage passed to :func:`scipy.cluster.hierarchy.linkage`.
 
@@ -104,8 +105,9 @@ def find_redundant(
         than :data:`MIN_FEATURES` columns nothing is dropped and ``linkage`` is None.
     """
     labels = [str(c) for c in X.columns]
-    if len(labels) < MIN_FEATURES:
-        return RedundancyResult(labels, [], list(labels), [], float(cluster_threshold))
+    if cluster_threshold is None or len(labels) < MIN_FEATURES:
+        threshold = None if cluster_threshold is None else float(cluster_threshold)
+        return RedundancyResult(labels, [], list(labels), [], threshold)
 
     imp = pd.Series(importances).reindex(X.columns)
     if imp.isna().any():

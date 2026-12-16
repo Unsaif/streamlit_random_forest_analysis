@@ -262,8 +262,9 @@ class FastForest:
         Permutations per feature when ``importance="permutation"``.
     q_start, q_step : float, default 0.99 and 0.01
         Quantile schedule of the threshold search.
-    cluster_threshold : float, default 0.01
-        Cut height (``1 - rho``) for redundancy clustering; 0.01 merges ``rho >= 0.99``.
+    cluster_threshold : float or None, default 0.01
+        Cut height (``1 - rho``) for redundancy clustering; 0.01 merges ``rho >= 0.99``. None
+        switches the redundancy step off.
     enforce_bound : bool, default True
         After redundancy removal, re-insert dropped features in importance order until the
         validation bound holds again (decision D6).
@@ -299,7 +300,7 @@ class FastForest:
         n_repeats: int = 5,
         q_start: float = 0.99,
         q_step: float = 0.01,
-        cluster_threshold: float = 0.01,
+        cluster_threshold: float | None = 0.01,
         enforce_bound: bool = True,
         split: str = "stratified",
         val_size: float = 0.2,
@@ -519,7 +520,8 @@ class FastForest:
         t = lap("redundancy", t)
         emit(
             "redundancy",
-            "Redundancy step skipped (fewer than 3 features)"
+            f"Redundancy step skipped "
+            f"({'switched off' if self.cluster_threshold is None else 'fewer than 3 features'})"
             if redundancy.skipped
             else f"Redundancy: {len(redundancy.clusters)} clusters, "
             f"{len(redundancy.drop)} features dropped",

@@ -18,13 +18,16 @@ from fastforest._version import __version__
 from fastforest.datasets import load_sample, read_table
 from fastforest.reduce import FastForest, make_forest, quantile_threshold_search
 from fastforest.result import FastForestResult
+from fastforest.stability import StabilityResult, stable_core
 
 __all__ = [
     "FastForest",
     "FastForestResult",
+    "StabilityResult",
     "__version__",
     "load_sample",
     "make_forest",
     "quantile_threshold_search",
     "read_table",
+    "stable_core",
 ]

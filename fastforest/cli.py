@@ -26,6 +26,7 @@ from fastforest import __version__, viz
 from fastforest.datasets import read_table
 from fastforest.reduce import FastForest
 from fastforest.result import FastForestResult
+from fastforest.stability import stable_core
 
 logger = logging.getLogger("fastforest")
 
@@ -136,11 +137,26 @@ def build_parser() -> argparse.ArgumentParser:
         "--importance", choices=("mdi", "permutation"), default="mdi", help="importance method"
     )
     p.add_argument("--cluster-threshold", type=float, default=0.01, help="redundancy cut (1-rho)")
+    p.add_argument("--no-redundancy", action="store_true", help="skip the redundancy step")
     p.add_argument("--no-enforce-bound", action="store_true", help="disable D6 bound enforcement")
     p.add_argument("--split", choices=("stratified", "random"), default="stratified")
     p.add_argument("--val-size", type=float, default=0.2)
     p.add_argument("--test-size", type=float, default=0.2)
     p.add_argument("--seed", type=int, default=0, help="random_state for every stochastic step")
+    p.add_argument(
+        "--repeats",
+        type=int,
+        default=1,
+        metavar="N",
+        help="also repeat the run over N seeds, starting at --seed, and write the selection "
+        "frequencies and the stable core to stability.csv and stability.json",
+    )
+    p.add_argument(
+        "--core-threshold",
+        type=float,
+        default=1.0,
+        help="fraction of the repeats that must select a feature of the stable core (default 1)",
+    )
     p.add_argument("--n-jobs", type=int, default=-1)
     p.add_argument("--sep", default=None, help="delimiter (inferred from the extension)")
     p.add_argument("--index-col", default=None, help="column to use as row index")
@@ -160,6 +176,9 @@ def cmd_reduce(args: argparse.Namespace) -> int:
         format="%(asctime)s %(levelname)s %(message)s",
         datefmt="%H:%M:%S",
     )
+    if args.repeats < 1 or not 0 < args.core_threshold <= 1:
+        logger.error("--repeats must be at least 1 and --core-threshold in (0, 1]")
+        return 2
     started = time.perf_counter()
     index_col = args.index_col
     if isinstance(index_col, str) and index_col.isdigit():
@@ -179,7 +198,7 @@ def cmd_reduce(args: argparse.Namespace) -> int:
         max_features=args.max_features,
         min_samples_leaf=args.min_samples_leaf,
         importance=args.importance,
-        cluster_threshold=args.cluster_threshold,
+        cluster_threshold=None if args.no_redundancy else args.cluster_threshold,
         enforce_bound=not args.no_enforce_bound,
         split=args.split,
         val_size=args.val_size,
@@ -207,6 +226,20 @@ def cmd_reduce(args: argparse.Namespace) -> int:
         )
         logger.info("Wrote %d figures to %s", len(figures), out / "figures")
 
+    stability = None
+    if args.repeats > 1:
+        stability = stable_core(
+            frame,
+            args.target,
+            n_repeats=args.repeats,
+            threshold=args.core_threshold,
+            random_state=args.seed,
+            estimator=ff,
+            completed=[result],  # the run above is the first repeat
+            callback=lambda event: logger.info(event["message"]),
+        )
+        stability.save(out)
+
     n = result.n_features
     test = result.metrics["final"]["test"]
     print(
@@ -216,6 +249,12 @@ def cmd_reduce(args: argparse.Namespace) -> int:
         f"{'satisfied' if result.final_bound_satisfied else 'NOT satisfied'}. "
         f"Outputs in {out} ({time.perf_counter() - started:.1f} s)."
     )
+    if stability is not None:
+        print(
+            f"Stable core: {len(stability.core)} features selected in at least "
+            f"{args.core_threshold:.0%} of {args.repeats} runs; mean pairwise Jaccard "
+            f"{stability.jaccard_mean:.2f}."
+        )
     return 0
 
 

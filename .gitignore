@@ -1,6 +1,8 @@
 # virtual environments
 .venv/
 .venv_streamlit
+.venv-bench/
+.venv-bench-root/
 venv38
 
 # python build / tooling

@@ -46,6 +46,23 @@ result.summary()  # one row per stage and split
 result.to_json("fastforest_result.json")
 ```
 
+Another seed means another split and other forests, and correlated features can replace each other
+in the result. `stable_core` repeats the run over several seeds and reports how often each feature
+was selected:
+
+```python
+from fastforest import stable_core
+
+stability = stable_core(X, y, n_repeats=10, threshold=1.0)  # takes any FastForest parameter
+stability.core  # features selected in every run; threshold=0.8 asks for 80% of the runs
+stability.frequency  # selection frequency per feature
+stability.jaccard_mean  # mean pairwise Jaccard index of the selected sets
+stability.runs  # one row per seed: features kept, validation and test metrics
+```
+
+The test rows of one run are training rows of another, so evaluate a model built on the core on
+rows that were kept out of all runs.
+
 Figures are plain matplotlib / plotly objects:
 
 ```python
@@ -67,7 +84,8 @@ fastforest reduce reaction_abundance_body_site.csv --target "Body site" --out re
 writes `features.csv`, `metrics.json` (parameters, metrics, timings, environment),
 `importances.csv`, `clusters.json` and a `figures/` directory. Useful options: `--bound 5e-4`,
 `--method accuracy|all`, `--importance mdi|permutation`, `--n-estimators 100`, `--seed 0`,
-`--no-umap`, `--no-figures`. Run `fastforest reduce --help` for the full list. CSV, TSV and
+`--repeats 10` (selection frequencies and the stable core over ten seeds, in `stability.csv` and
+`stability.json`), `--no-redundancy`, `--no-umap`, `--no-figures`. Run `fastforest reduce --help` for the full list. CSV, TSV and
 Parquet inputs are accepted.
 
 ## Web app
@@ -108,7 +126,7 @@ Every stochastic step takes `random_state`, so a run is reproducible from its `m
 
 | Path | Contents |
 | --- | --- |
-| `fastforest/` | the library: `preprocess`, `split`, `importance`, `metrics`, `reduce`, `redundancy`, `result`, `viz`, `cli`, `datasets`, bundled sample data |
+| `fastforest/` | the library: `preprocess`, `split`, `importance`, `metrics`, `reduce`, `redundancy`, `stability`, `result`, `viz`, `cli`, `datasets`, bundled sample data |
 | `app/streamlit_app.py` | the Streamlit app (thin; calls the library) |
 | `tests/` | pytest suite |
 | `benchmarks/` | evaluation for the paper |
