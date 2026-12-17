@@ -40,9 +40,9 @@ for table in TABLES:
         row = {"dataset": table, "seed": seed, "note": "M4 Pro, not for timing",
                "n_all": full["n_features"], "n_normal": normal["n_features"],
                "n_core100": core["n_features"], "n_core80": len(extra["core80_set"]),
-               "n_union": extra["n_union"], "jaccard_mean": extra["jaccard_mean"]}  # fmt: skip
+               "n_union": extra["n_union"], "jaccard_mean": extra["jaccard_mean"]}  # fmt: skip  # noqa: E501
         sources = {"all": full["metrics_test"], "normal": normal["metrics_test"],
-                   "core100": core["metrics_test"], "core80": extra.get("core80_set_metrics_test") or {}}  # fmt: skip
+                   "core100": core["metrics_test"], "core80": extra.get("core80_set_metrics_test") or {}}  # fmt: skip  # noqa: E501
         for metric in METRICS:
             row |= {f"{name}_{metric}": m.get(metric) for name, m in sources.items()}
         rows.append(row)
@@ -55,7 +55,7 @@ for table in TABLES:
             gap = max(abs(new["metrics_test"][k] - old["metrics_test"][k]) for k in shared)
             checks.append({"dataset": table, "method": method, "seed": 0,
                            "same_features": new["features"] == old["features"],
-                           "metrics_compared": " ".join(shared), "max_abs_difference": gap})  # fmt: skip
+                           "metrics_compared": " ".join(shared), "max_abs_difference": gap})  # fmt: skip  # noqa: E501
 
 runs = pd.DataFrame(rows)
 runs.to_csv(HERE / "core_per_run.csv", index=False)
