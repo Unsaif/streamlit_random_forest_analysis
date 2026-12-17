@@ -1,5 +1,8 @@
 # Style note for the FastForest paper (readability pass)
 
+**From 2026-12-17 the lab's writing style guide and phrasebook come first** (`docs/internal/`, not in git).
+Where this note differs (semicolons, dashes, "Fig.", word order), the guide wins.
+
 Readers, in order: a bioinformatician who has never opened the repository; Ines; a SoftwareX reviewer
 with thirty minutes. Every sentence should survive all three.
 

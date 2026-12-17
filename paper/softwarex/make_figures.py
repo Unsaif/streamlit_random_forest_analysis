@@ -129,7 +129,7 @@ def accuracy_panel(ax, per, dataset, title, show_err=True) -> None:
         r = stats.loc[key]
         style = marker_style(colour, marker, hollow)
         if y_min is not None and r.acc < y_min:
-            off_scale.append(f"{label}: {r.acc:.1f} ± {r.acc_sd:.1f}")
+            off_scale.append(f"{label} {r.acc:.1f} ± {r.acc_sd:.1f}")
             ax.plot(r.feat, 0.03, transform=ax.get_xaxis_transform(), clip_on=False, zorder=4,
                     **style)  # fmt: skip
             continue
@@ -142,7 +142,7 @@ def accuracy_panel(ax, per, dataset, title, show_err=True) -> None:
     notes = [f"off scale: {text}" for text in off_scale]
     unfinished = never_finished(per, dataset)
     if unfinished:
-        notes.append("no result in 2 h: " + ", ".join(LABEL[m] for m in unfinished))
+        notes.append("stopped at the time limit: " + ", ".join(LABEL[m] for m in unfinished))
     log_axis(ax, stats.feat.min(), stats.feat.max())
     n = stats.n
     seeds = f"{n.max()} seed{'s' if n.max() > 1 else ''}"
@@ -193,7 +193,7 @@ def stability_figure(st, per):
                 r = st.loc[(dataset, method)]
                 dots(ax, row, r.jaccard_mean, r.jaccard_sd, method.startswith("fastforest"))
             else:
-                note = "no result in 2 h" if method in unfinished else "1 seed"
+                note = "time limit" if method in unfinished else "1 seed"
                 ran = ((per.dataset == dataset) & (per.method == method)).any()
                 ax.text(0.5, row, note if ran else "not run", ha="center", va="center",
                         fontsize=6.5, color=MUTED)  # fmt: skip
@@ -258,8 +258,8 @@ def sweep_figure(sweep):
     axes[0, 0].set_ylabel("features kept (log scale)")
     axes[1, 0].set_ylabel("test accuracy (%)")
     fig.supxlabel(
-        "bound: allowed drop in validation accuracy (percentage points); dotted: default, "
-        "dashed: all features", size=8,
+        "bound, the allowed drop in validation accuracy in percentage points "
+        "(dotted line = default, dashed line = all features)", size=8,
     )  # fmt: skip
     fig.tight_layout(w_pad=0.6)
     return fig
