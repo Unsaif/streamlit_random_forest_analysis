@@ -1,0 +1,13 @@
+dataset,n_relevant,n_relevant_ranked_first
+base_0,20,19
+base_1,20,20
+base_2,20,19
+more_relevant_0,60,48
+more_relevant_1,60,43
+more_relevant_2,60,46
+more_probes_0,20,18
+more_probes_1,20,20
+more_probes_2,20,19
+no_redundancy_0,20,17
+no_redundancy_1,20,14
+no_redundancy_2,20,18

@@ -29,7 +29,7 @@ For the body site table and GEMLeR, with 8,306 and 10,935 features, varSelRF req
 %% REPLACES the paragraph "Recovery of known features"
 \emph{Recovery of known features.} A sufficient set does not need to contain every relevant feature. To quantify this difference, we used tables with known relevant features. Madelon contains 20 relevant features, i.e., five informative features and 15 linear combinations of these five features, among 480 random probes. As the identities of the relevant features have not been published, we inferred the 20 features from the documented construction of the table (\texttt{scripts/derive\_madelon\_relevant.py}). With the default search, FastForest selected on average 7.1 of the 20 relevant features and no probe over ten seeds (Figure~\ref{fig:recovery}). This low recall resulted from the stopping rule and not from the ranking. Of the 20 features ranked highest by the initial forest, 19.6 were relevant on average. However, the first ten features already exceeded the accuracy of the full model, and the search thus stopped. The choice of the bounded metric had no effect, as bounds on the macro F1 or the MCC led to the same number of features for all ten seeds. With the continued search, FastForest recovered on average 17.9 of the 20 relevant features with a precision of 0.97, and the test accuracy increased from 84.5\% to 86.4\%. Boruta recovered 19.9 features with a precision of 0.94 and achieved 86.2\%. The selection required \pend{3.4~s} with the continued search, compared with \pend{1.5~s} for the default search and \pend{21~s} for Boruta.
 
-We developed the continued search after inspecting the results for Madelon, which is therefore not an independent test. Hence, we constructed 12 further tables with scikit-learn \cite{pedregosa2011}, i.e., three tables for each of four designs (Table~\ref{tab:known}). The designs varied the number of relevant features, the number of probes, and the redundancy among the relevant features. The designs and the search rule were fixed before any selection method was applied to these tables. \pend{The continued search recovered 72\% of the relevant features (258/360), compared with 36\% (131/360) for the default search, and 24 of the 282 selected features were probes (9\%). [Counts from the first analysis of FastForest alone. Confirm with the complete benchmark and add Boruta, Vita, VSURF, varSelRF, RRF, RFECV, and L1 with their times.]}
+We developed the continued search after inspecting the results for Madelon, which is therefore not an independent test. Hence, we constructed 12 further tables with scikit-learn \cite{pedregosa2011}, i.e., three tables for each of four designs (Table~\ref{tab:known}). The designs varied the number of relevant features, the number of probes, and the redundancy among the relevant features. The designs and the search rule were fixed before any selection method was applied to these tables. For all 12 tables together, the continued search recovered 258 of the 360 relevant features (72\%), compared with 131 (36\%) for the default search, and 24 of its 282 selected features were probes (9\%). Boruta recovered 269 relevant features (75\%) with 20 probes and varSelRF 257 (71\%) with 14 probes. The mean test accuracy of the three methods was comparable (81.2\%, 81.1\%, and 81.0\%, respectively). However, Boruta required a median of \pend{9} times (range of \pend{7 to 11}) and varSelRF \pend{103} times (\pend{66 to 159}) the computing time of the continued search. Vita recovered 348 relevant features (97\%) at \pend{1.9} times the computing time, but 582 of its 930 selected features (63\%) were probes. VSURF selected no probes and recovered 154 relevant features (43\%). RFECV, RRF, and the L1 model selected 572 to 962 probes (Table~\ref{tab:knownresults}). Taken together, the continued search was comparable to Boruta and varSelRF in the recovery of relevant features and required less computing time than both methods.
 
 %% ===== 6. Stability, ADD at the end of the paragraph =======================================
 The continued search did not resolve this limitation. Its median Jaccard index over the seven tables was 0.49, compared with 0.44 for the default search and 0.69 for Boruta. The index increased for five tables and decreased for Gisette (from 0.47 to 0.43) and GEMLeR (from 0.43 to 0.31). For the body site and phylum tables, disabling the redundancy step led to a similar increase (to 0.50 and 0.46, respectively). \pend{[Accuracy of the stable core used as the feature set: analysis in progress.]}
@@ -79,6 +79,27 @@ APOLLO genus & 699 & 97.52 & 928 & 97.49 \\
 Madelon & 7 & 84.48 & 19 & 86.37 \\
 Gisette & 89 & 96.20 & 287 & 96.50 \\
 GEMLeR & 13 & 96.08 & 25 & 96.25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\small
+\caption{Recovery of the relevant features in 12 constructed tables (360 relevant features in total). Shown are the number of selected relevant features and probes over all tables, the mean test accuracy, and the median selection time.}
+\label{tab:knownresults}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Method} & \textbf{Relevant (of 360)} & \textbf{Probes} & \textbf{Accuracy \%} & \textbf{Time (s)} \\
+\midrule
+FastForest, continued search & 258 & 24 & 81.2 & \pend{3.7} \\
+FastForest, default search & 131 & 1 & 77.7 & \pend{1.5} \\
+Boruta & 269 & 20 & 81.1 & \pend{31} \\
+varSelRF & 257 & 14 & 81.0 & \pend{325} \\
+VSURF & 154 & 0 & 80.8 & \pend{85} \\
+Vita & 348 & 582 & 78.4 & \pend{7.5} \\
+RFECV & 305 & 745 & 78.9 & \pend{28} \\
+RRF & 86 & 572 & 71.9 & \pend{12} \\
+L1 logistic regression & 110 & 962 & 73.7 & \pend{1.8} \\
 \bottomrule
 \end{tabular}
 \end{table}
