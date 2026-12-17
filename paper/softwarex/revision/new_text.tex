@@ -1,0 +1,84 @@
+% New and changed passages for the manuscript (written against draft v0.5, 17 December 2026).
+% Each block names its place. \pend{...} marks values from analyses still in progress.
+% Numbers: results/summary/{per_run,search,criterion,stability}*.csv on commit 1c82159 or later.
+
+%% ===== 1. Software functionalities, "Importance and threshold search" ======================
+%% REPLACES "The bound applies either to the accuracy or to the accuracy, macro precision, and macro recall together."
+The bound applies by default to the accuracy. Alternatively, the Matthews correlation coefficient (MCC), the macro F1, or the accuracy, macro precision, and macro recall together can be bounded.
+
+%% ===== 2. Software functionalities, NEW paragraph after "Importance and threshold search" ===
+\emph{Search for relevant features.} The default search returns a sufficient set and stops at the first candidate within the bound. When the relevant features are of interest, the search can be continued (\texttt{search="best"}, or \texttt{--search best} on the command line). It then ends after ten consecutive candidates without an increase in the validation score. The smallest candidate within the bound of both the full model and the highest score is returned. We recommend disabling the redundancy step for this purpose, as correlated features may all be relevant. Note that this option does not guarantee the recovery of every relevant feature.
+
+%% ===== 3. Software functionalities, "Outputs" ===============================================
+%% REPLACES "the accuracy, macro precision, macro recall, and macro F1 for every stage and split"
+the accuracy, macro precision, macro recall, macro F1, and MCC for every stage and split
+
+%% ===== 4. Comparison, VSURF and varSelRF with all three seeds ===============================
+%% REPLACES the two sentences starting "varSelRF retained 18 and 22 features" and "VSURF retained"
+varSelRF retained 18 and 22 features for Madelon and GEMLeR, respectively, and 238 for the body site table. VSURF selected on average 10 to 15 features for the three tables completed within the time limit. Its accuracies were 86.2\%, 96.2\%, and 99.3\% for Madelon, GEMLeR, and the body site table, compared with 85.8\%, 96.6\%, and 99.2\% for FastForest on the same three splits. FastForest retained 8, 12, and 17 features on these splits.
+
+%% "Computing time": REPLACES the sentence with "23 and 44~min" and "50 and 73~min"
+For the body site table and GEMLeR, with 8,306 and 10,935 features, varSelRF required 22 to 24~min and 43 to 46~min, respectively. VSURF required 16 to 50~min and 73 to 106~min, compared with 5 to 6~s and 12 to 16~s for FastForest on the same splits.
+
+%% Other values to update: VSURF relative to FastForest 60 to 516 times (unchanged, now three seeds),
+%% varSelRF 180 to 325 times (was 190 to 300), longest single analysis 106 min (was 73 min),
+%% also in Protocol ("a single analysis required up to") and in Impact ("up to 73 min compared with 13 s",
+%% now "up to 106 min compared with 16 s" for the same split).
+
+%% ===== 5. NEW subsection or paragraph, after the stability paragraph ========================
+%% REPLACES the paragraph "Recovery of known features"
+\emph{Recovery of known features.} A sufficient set does not need to contain every relevant feature. To quantify this difference, we used tables with known relevant features. Madelon contains 20 relevant features, i.e., five informative features and 15 linear combinations of these five features, among 480 random probes. As the identities of the relevant features have not been published, we inferred the 20 features from the documented construction of the table (\texttt{scripts/derive\_madelon\_relevant.py}). With the default search, FastForest selected on average 7.1 of the 20 relevant features and no probe over ten seeds (Figure~\ref{fig:recovery}). This low recall resulted from the stopping rule and not from the ranking. Of the 20 features ranked highest by the initial forest, 19.6 were relevant on average. However, the first ten features already exceeded the accuracy of the full model, and the search thus stopped. The choice of the bounded metric had no effect, as bounds on the macro F1 or the MCC led to the same number of features for all ten seeds. With the continued search, FastForest recovered on average 17.9 of the 20 relevant features with a precision of 0.97, and the test accuracy increased from 84.5\% to 86.4\%. Boruta recovered 19.9 features with a precision of 0.94 and achieved 86.2\%. The selection required \pend{3.4~s} with the continued search, compared with \pend{1.5~s} for the default search and \pend{21~s} for Boruta.
+
+We developed the continued search after inspecting the results for Madelon, which is therefore not an independent test. Hence, we constructed 12 further tables with scikit-learn \cite{pedregosa2011}, i.e., three tables for each of four designs (Table~\ref{tab:known}). The designs varied the number of relevant features, the number of probes, and the redundancy among the relevant features. The designs and the search rule were fixed before any selection method was applied to these tables. \pend{The continued search recovered 72\% of the relevant features (258/360), compared with 36\% (131/360) for the default search, and 24 of the 282 selected features were probes (9\%). [Counts from the first analysis of FastForest alone. Confirm with the complete benchmark and add Boruta, Vita, VSURF, varSelRF, RRF, RFECV, and L1 with their times.]}
+
+%% ===== 6. Stability, ADD at the end of the paragraph =======================================
+The continued search did not resolve this limitation. Its median Jaccard index over the seven tables was 0.49, compared with 0.44 for the default search and 0.69 for Boruta. The index increased for five tables and decreased for Gisette (from 0.47 to 0.43) and GEMLeR (from 0.43 to 0.31). For the body site and phylum tables, disabling the redundancy step led to a similar increase (to 0.50 and 0.46, respectively). \pend{[Accuracy of the stable core used as the feature set: analysis in progress.]}
+
+%% ===== 7. "Effect of the bound and the forest settings" =====================================
+%% REPLACES "For imbalanced tables, the criterion additionally bounding the macro precision and macro recall should therefore be used."
+To assess whether another metric prevents this loss, we bounded the accuracy, the MCC, the macro F1, or the accuracy, macro precision, and macro recall together for the body site, Madelon, phylum, and order tables. With the default bound, the MCC led to the same mean results as the accuracy for all four tables, and no other metric increased the mean macro F1 by more than 0.1 percentage points. With a bound of 1 percentage point, the choice of the metric was relevant for the imbalanced tables. At the phylum level, the bound on the accuracy retained 47 reactions with a macro F1 of 86.7\%, while the bound on the macro F1 retained 94 reactions with 90.5\%. At the order level, the macro F1 was 86.4\% with 98 reactions and 88.1\% with 175 reactions, respectively. For imbalanced tables and bounds above the default, the bound should therefore be applied to the macro F1 or to the three metrics together.
+
+%% NEW, after the paragraph on the forest settings
+Finally, we applied the continued search without the redundancy step to the seven tables with repeated splits (Table~\ref{tab:search}). The sets contained 1.3 to 3.2 times as many features on average, and the selection required \pend{1.1 to 2.2} times the computing time of the default search. The accuracy increased by 1.9 percentage points for Madelon and by 0.3 percentage points for Gisette. In contrast, the accuracy did not increase for the APOLLO tables and was lower in all five splits at the order level (on average 97.2\% compared with 97.6\%). Therefore, the default search should be used to obtain a small set, while the continued search is intended for the identification of relevant features.
+
+%% ===== 8. Impact, limitations ===============================================================
+%% REPLACES "Second, FastForest identifies a sufficient set and not the all-relevant set. Boruta or Vita should thus be used when every informative feature is required."
+Second, the default search identifies a sufficient set and not the all-relevant set. The continued search recovered more of the relevant features but not all of these features. Boruta or Vita should thus be used when every informative feature is required.
+
+%% ===== 9. Supplementary tables ==============================================================
+\begin{table}[htbp]
+\small
+\caption{Constructed tables with known relevant features. Each design comprises three independently generated tables with 2,000 rows and two classes. Informative = features determining the class, combinations = linear combinations of the informative features, probes = features without information on the class.}
+\label{tab:known}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Design} & \textbf{Informative} & \textbf{Combinations} & \textbf{Probes} & \textbf{Features} \\
+\midrule
+As Madelon & 5 & 15 & 480 & 500 \\
+More relevant features & 20 & 40 & 440 & 500 \\
+More probes & 5 & 15 & 1,980 & 2,000 \\
+No redundancy & 20 & 0 & 480 & 500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\small
+\caption{Default and continued search of FastForest. Shown are the mean number of selected features and the mean test accuracy over ten seeds (five for the APOLLO tables). The continued search was performed without the redundancy step.}
+\label{tab:search}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Default search} & \multicolumn{2}{c}{Continued search} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Table} & \textbf{Features} & \textbf{Accuracy \%} & \textbf{Features} & \textbf{Accuracy \%} \\
+\midrule
+Body site & 27 & 99.18 & 36 & 99.03 \\
+APOLLO phylum & 145 & 99.49 & 323 & 99.47 \\
+APOLLO order & 265 & 97.58 & 509 & 97.17 \\
+APOLLO genus & 699 & 97.52 & 928 & 97.49 \\
+Madelon & 7 & 84.48 & 19 & 86.37 \\
+Gisette & 89 & 96.20 & 287 & 96.50 \\
+GEMLeR & 13 & 96.08 & 25 & 96.25 \\
+\bottomrule
+\end{tabular}
+\end{table}
