@@ -40,7 +40,7 @@ for table in TABLES:
         row = {"dataset": table, "seed": seed, "note": "M4 Pro, not for timing",
                "n_all": full["n_features"], "n_normal": normal["n_features"],
                "n_core100": core["n_features"], "n_core80": len(extra["core80_set"]),
-               "n_union": extra["n_union"], "jaccard_mean": extra["jaccard_mean"]}  # fmt: skip  # noqa: E501
+               "n_union": extra["n_union"], "jaccard_mean": extra["jaccard_mean"]}  # fmt: skip
         sources = {"all": full["metrics_test"], "normal": normal["metrics_test"],
                    "core100": core["metrics_test"], "core80": extra.get("core80_set_metrics_test") or {}}  # fmt: skip  # noqa: E501
         for metric in METRICS:
