@@ -4,7 +4,7 @@
 Usage: python paper/softwarex/make_figures.py <results/summary dir> <output dir>
 
 Reads per_run.csv, stability.csv, recovery.csv and, when present, sweep_per_run.csv. Writes fig2,
-fig3, fig4, figS1 and fig_bound_sweep as PDF and PNG.
+fig3, fig4, figS1, fig_overview and fig_bound_sweep as PDF and PNG.
 """
 
 from __future__ import annotations
@@ -265,6 +265,61 @@ def sweep_figure(sweep):
     return fig
 
 
+def overview_figure(per):
+    """Every method against FastForest on the same splits, in size, accuracy and time.
+
+    One dot is the median over the shared seeds of one table. All three axes point the same way,
+    right of the centre line is in favour of FastForest.
+    """
+    methods = ["vsurf", "varselrf", "rrf", "boruta", "vita", "rfecv", "l1_logistic"]
+    per = per[per.dataset.isin([d for d, _ in MAIN])]
+    ok = per[per.status == "ok"]
+    ours = ok[ok.method == "fastforest_mdi"]
+    pair = ok.merge(ours, on=["dataset", "seed"], suffixes=("", "_ff"))
+    pair["size"] = pair.n_features / pair.n_features_ff
+    pair["time"] = pair.select_seconds / pair.select_seconds_ff
+    pair["accuracy"] = 100 * (pair.test_accuracy_ff - pair.test_accuracy)
+    points = pair.groupby(["method", "dataset"])[["size", "accuracy", "time"]].median()
+
+    panels = [  # column, title, axis limits, ticks, tick labels
+        ("size", "Features kept\nrelative to FastForest", (0.08, 1200),
+         [0.1, 1, 10, 100, 1000], ["0.1×", "same", "10×", "100×", "1,000×"]),
+        ("accuracy", "Test accuracy of FastForest\nminus the method (points)", (-3, 5),
+         [-2, 0, 2, 4], ["−2", "same", "+2", "+4"]),
+        ("time", "Selection time\nrelative to FastForest", (0.08, 1200),
+         [0.1, 1, 10, 100, 1000], ["0.1×", "same", "10×", "100×", "1,000×"]),
+    ]  # fmt: skip
+    fig, axes = plt.subplots(1, 3, figsize=(7.4, 3.4), sharey=True)
+    for ax, (column, title, limits, ticks, labels) in zip(axes, panels, strict=True):
+        centre = 0 if column == "accuracy" else 1
+        if column != "accuracy":
+            ax.set_xscale("log")
+        ax.axvspan(centre, limits[1], color="#2a78d6", alpha=0.07, lw=0)
+        ax.axvline(centre, color="#2a78d6", lw=1.2)
+        for row, method in enumerate(methods):
+            values = np.sort(points.loc[method, column].to_numpy())
+            for value in values[values <= limits[1]]:
+                ax.plot(value, row, "o", color=MUTED, ms=5.5, alpha=0.6, mec="white", mew=0.5)
+            for value in values[values > limits[1]]:
+                ax.annotate(f"+{value:.0f}", (limits[1], row), xytext=(-2, 0), ha="right",
+                            va="center", textcoords="offset points", fontsize=7)  # fmt: skip
+            ax.plot([np.median(values)] * 2, [row - 0.3, row + 0.3], color=INK, lw=1.8)
+            if column == "time":
+                stopped = per[(per.method == method) & (per.status == "timeout")].dataset.unique()
+                for dataset in stopped:
+                    least = 7200 / ours[ours.dataset == dataset].select_seconds.median()
+                    ax.plot(least, row, ">", ms=6, mfc="white", mec=MUTED, mew=1.2, zorder=4)
+        ax.set_xlim(*limits)
+        ax.set_xticks(ticks, labels)
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_title(title)
+        method_rows(ax, methods)
+        ax.text(0.99, -0.15, "FastForest better →", transform=ax.transAxes, ha="right", va="top",
+                fontsize=7.5, color="#1f5fae")  # fmt: skip
+    fig.tight_layout(w_pad=1.0)
+    return fig
+
+
 def main(argv: list[str]) -> int:
     source, out = Path(argv[0]), Path(argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -276,6 +331,8 @@ def main(argv: list[str]) -> int:
         "fig4_madelon_recovery": recovery_figure(pd.read_csv(source / "recovery.csv")),
         "figS1_half_tables": accuracy_figure(per, HALVES, (2, 3), (9, 6.2), show_err=False),
     }
+    if "select_seconds" in per:
+        figures["fig_overview"] = overview_figure(per)
     if (source / "sweep_per_run.csv").exists():
         figures["fig_bound_sweep"] = sweep_figure(pd.read_csv(source / "sweep_per_run.csv"))
     for name, fig in figures.items():
