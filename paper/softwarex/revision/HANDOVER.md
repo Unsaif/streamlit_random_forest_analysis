@@ -44,13 +44,16 @@ Stages, in order (reduced design, 2026-12-16):
 | `vsurf_ranger` | VSURF with the ranger engine, GEMLeR, seed 0 (2 h cap) |
 | `variants` | bound sweep and sensitivity runs, FastForest only |
 | `vita` | Vita, all tables, the seeds of the existing comparison |
-| `lanes` | RRF, all tables and seeds; varSelRF seeds 1 and 2 on the small tables. Three at a time, so these times are not reported |
+| `lanes` | RRF, all tables and seeds; varSelRF seeds 1 and 2 on the small tables. Up to three at a time, so these times are not reported |
 | `vsurf_seeds` | VSURF seeds 1 and 2 on the small tables |
 | `combined_slow` | varSelRF and VSURF, seed 0, the three combined APOLLO tables, 1 h cap. VSURF uses ranger if that was at least 3 times faster than the default engine on GEMLeR with test accuracy within 1 point, else the default engine on 4 cores; the log names the choice |
 | `timings` | clean timings, seed 0, seven main tables, into `results/timings/` |
 | `summaries` | summary CSVs |
 
 VSURF and varSelRF get seeds 1 and 2 only on tables where their seed 0 finished within the cap.
+
+`summary/` beside this file holds copies of `results/summary/*.csv`. Until REPORT.md exists they are
+interim: RRF, varSelRF and VSURF runs are still being added, and times taken in lanes are not final.
 
 On this Mac Python is the original campaign's `.venv`; only R comes from `.venv-bench`
 (`benchmarks/activate_r.sh`). Homebrew has no micromamba binary for macOS 14.2: use the official one

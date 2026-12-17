@@ -1,0 +1,14 @@
+dataset,name,source,target,rows_full,rows_comparison,features,classes_full,classes_comparison,feature_type,subsampled
+body_site,"Reaction abundance, body site",APOLLO (bundled with FastForest),Body site,1957,1957,8306,4,4,continuous (reaction abundance),False
+rp_combined_phylum,"Reaction presence, combined, phylum",APOLLO (Heinken et al. 2025),Phylum,238492,19982,5129,14,11,binary (reaction presence),True
+rp_combined_order,"Reaction presence, combined, order",APOLLO (Heinken et al. 2025),Order,237337,19918,5129,59,39,binary (reaction presence),True
+rp_150k_phylum,"Reaction presence, sequenced genomes, phylum",APOLLO (Heinken et al. 2025),Phylum,147022,19988,5844,14,12,binary (reaction presence),True
+rp_150k_order,"Reaction presence, sequenced genomes, order",APOLLO (Heinken et al. 2025),Order,146997,19928,5844,51,37,binary (reaction presence),True
+rp_90k_phylum,"Reaction presence, gut MAGs, phylum",APOLLO (Heinken et al. 2025),Phylum,91470,19994,5374,9,8,binary (reaction presence),True
+rp_90k_order,"Reaction presence, gut MAGs, order",APOLLO (Heinken et al. 2025),Order,90327,19966,5374,25,19,binary (reaction presence),True
+rp_combined_genus,"Reaction presence, combined, genus",APOLLO (Heinken et al. 2025),Genus,181628,19730,5129,173,105,binary (reaction presence),True
+rp_150k_genus,"Reaction presence, sequenced genomes, genus",APOLLO (Heinken et al. 2025),Genus,129667,19761,5844,151,98,binary (reaction presence),True
+rp_90k_genus,"Reaction presence, gut MAGs, genus",APOLLO (Heinken et al. 2025),Genus,51884,19928,5374,76,64,binary (reaction presence),True
+madelon,Madelon (NIPS 2003),OpenML 1485 (UCI / NIPS 2003 feature selection challenge),Class,2600,2600,500,2,2,"continuous (synthetic; 20 relevant, 480 probes)",False
+gisette,Gisette (NIPS 2003),OpenML 41026 (UCI / NIPS 2003 feature selection challenge),class,7000,7000,5000,2,2,"integer pixels and pixel products (2,500 real, 2,500 probes)",False
+gemler_breast,GEMLeR breast vs rest (gene expression),OpenML 1128 (GEMLeR OVA_Breast),Tissue,1545,1545,10935,2,2,continuous (microarray expression),False

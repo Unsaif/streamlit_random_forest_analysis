@@ -60,15 +60,17 @@ variants() {
     "$PY" benchmarks/variants.py summarize
 }
 vita() { bench --methods vita; }
-# RRF and varSelRF use one core each: three lanes side by side. Their times under this load are not
-# used; the timing stage and the seed-0 runs give those.
+# RRF and varSelRF use one core each: up to three lanes side by side (about 3 GB each on the APOLLO
+# tables). Their times under this load are not used; the timing stage and the seed-0 runs give those.
 lanes() {
-  local ok; ok="$(finished varselrf)"
-  ( bench --methods rrf --datasets $COMBINED; bench --methods rrf --datasets $HALVES ) & local a=$!
-  ( [ -z "$ok" ] || bench --methods varselrf --datasets $ok --seeds 1
-    bench --methods rrf --datasets $SMALL ) & local b=$!
-  ( [ -z "$ok" ] || bench --methods varselrf --datasets $ok --seeds 2 ) & local c=$!
-  local failed=0
+  local ok failed=0; ok="$(finished varselrf)"
+  ( [ -z "$ok" ] || bench --methods varselrf --datasets $ok --seeds 1 2 )  & local a=$!
+  bench --methods rrf --datasets $SMALL || failed=1
+  wait $a || failed=1
+  ( bench --methods rrf --datasets $COMBINED --seeds 0 1 2 3 ) & a=$!
+  ( bench --methods rrf --datasets $COMBINED --seeds 4
+    bench --methods rrf --datasets rp_150k_genus ) & local b=$!
+  ( bench --methods rrf --datasets ${HALVES/rp_150k_genus/} ) & local c=$!
   wait $a || failed=1; wait $b || failed=1; wait $c || failed=1
   return $failed
 }
