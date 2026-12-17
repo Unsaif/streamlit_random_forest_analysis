@@ -54,6 +54,15 @@ GROUPS: dict[str, dict] = {
             "redundancy_cut_0.95": {"cluster_threshold": 0.05},
         },
     },
+    # the metric the bound applies to, at the default bound and at one point
+    "criterion": {
+        "datasets": ["body_site", "madelon", "rp_combined_phylum", "rp_combined_order"],
+        "variants": {
+            f"{c}_{b:g}": {"criterion": c, "bound": b}
+            for b in (0.0005, 0.01)
+            for c in ("accuracy", "mcc", "macro_f1", "all")
+        },
+    },
 }
 
 
@@ -102,7 +111,7 @@ def per_run_table(cfg: dict, group: str) -> pd.DataFrame:
                 "full_test": extra.get("metrics_full_test"),
             }
             for prefix, metrics in sources.items():
-                for metric in ("accuracy", "macro_f1"):
+                for metric in ("accuracy", "macro_f1", "mcc"):
                     row[f"{prefix}_{metric}"] = (metrics or {}).get(metric)
             row["select_seconds"] = r.get("select_seconds")
             row["load_1min_start"] = (r.get("load_avg_start") or [None])[0]

@@ -14,7 +14,8 @@ pytest.importorskip("boruta")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from benchmarks import variants  # noqa: E402
+from benchmarks import known_features, variants  # noqa: E402
+from benchmarks.datasets import constructed_table  # noqa: E402
 from benchmarks.methods import METHODS  # noqa: E402
 from benchmarks.summarize import (  # noqa: E402
     bound_table,
@@ -136,3 +137,33 @@ def test_stable_core_of_the_benchmark_never_uses_the_test_rows():
     X_other.iloc[splits.test] = 0
     y_other[splits.test] = 0
     assert METHODS["stable_core"](X_other, y_other, splits, **settings).features == core.features
+
+
+def test_constructed_table_names_the_relevant_features():
+    options = {"n_informative": 4, "n_redundant": 3, "n_features": 30, "seed": 1}
+    X, y = constructed_table(**options, n_samples=600, n_classes=2, n_clusters_per_class=2)
+    relevant = [c for c in X.columns if c.startswith("relevant_")]
+    assert X.shape == (600, 30) and len(relevant) == 7 and set(y) == {"0", "1"}
+    assert list(X.columns[:7]) != [f"relevant_{i}" for i in range(7)]  # shuffled
+    values = singular_values(X[relevant])
+    assert values[4] < 1e-6 * values[3]  # three of the seven are linear combinations
+    assert singular_values(X.drop(columns=relevant))[-1] > 1  # the probes are independent
+
+
+def test_known_features_run_and_summary(tmp_path, monkeypatch):
+    shape = {"n_informative": 4, "n_redundant": 2, "n_features": 25}
+    monkeypatch.setattr(known_features, "DESIGNS", {"small_one": shape})
+    monkeypatch.setattr(known_features, "N_TABLES", 2)
+    config = yaml.safe_load((ROOT / "benchmarks" / "config.yaml").read_text())
+    config |= {"output_dir": str(tmp_path / "results"), "prepared_dir": str(tmp_path / "data")}
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(config))
+    methods = ["--methods", "fastforest_mdi", "full"]
+    assert known_features.main(["run", "--config", str(path), *methods]) == 0
+    assert known_features.main(["summarize", "--config", str(path)]) == 0
+    table = pd.read_csv(tmp_path / "results/summary/known.csv").set_index(["design", "method"])
+    assert table.loc[("small_one", "full"), "recall_mean"] == 1
+    assert table.loc[("small_one", "full"), "precision_mean"] == pytest.approx(6 / 25)
+    assert table.loc[("small_one", "fastforest_mdi"), "n_tables"] == 2
+    ranking = pd.read_csv(tmp_path / "results/summary/known_ranking.csv")
+    assert (ranking["n_relevant"] == 6).all() and (ranking["n_relevant_ranked_first"] >= 4).all()

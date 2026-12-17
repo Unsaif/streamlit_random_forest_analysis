@@ -99,15 +99,20 @@ core() {
   sed "s#^output_dir: results#output_dir: results/core#" benchmarks/config.yaml > "$Q/core.yaml"
   bench --config "$Q/core.yaml" --methods stable_core --seeds 0 1 2 3 4 --datasets $SMALL $COMBINED
 }
+# Every method on constructed tables whose relevant features are known; results/known/.
+known() { "$PY" benchmarks/known_features.py run && "$PY" benchmarks/known_features.py summarize; }
+# The bound on accuracy, MCC, macro F1 or accuracy with precision and recall; FastForest only.
+criterion() { "$PY" benchmarks/variants.py run criterion && "$PY" benchmarks/variants.py summarize; }
 # Selection times at normal priority with nothing else of ours running; results/timings/.
 timings() {
   sed "s#^output_dir: results#output_dir: results/timings#" benchmarks/config.yaml > "$Q/timings.yaml"
   bench --config "$Q/timings.yaml" --seeds 0 --datasets $SMALL $COMBINED \
     --methods fastforest_mdi fastforest_perm boruta rfecv perm_threshold l1_logistic vita rrf
 }
-summaries() { "$PY" benchmarks/summarize.py && "$PY" benchmarks/variants.py summarize; }
+summaries() { "$PY" benchmarks/summarize.py && "$PY" benchmarks/variants.py summarize &&
+  "$PY" benchmarks/known_features.py summarize; }
 
-STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds core combined_slow timings summaries"
+STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds core criterion known combined_slow timings summaries"
 
 case "${1:-}" in
   start)

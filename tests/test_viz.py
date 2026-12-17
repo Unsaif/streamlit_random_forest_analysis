@@ -7,6 +7,7 @@ import pytest
 from matplotlib.figure import Figure
 
 from fastforest import viz
+from fastforest.metrics import METRIC_NAMES
 from fastforest.redundancy import RedundancyResult
 
 
@@ -31,7 +32,7 @@ def test_importance_bar_puts_largest_on_top(sample_result):
 def test_search_history_plot(sample_result):
     fig = viz.search_history_plot(sample_result)
     assert isinstance(fig, go.Figure)
-    assert len(fig.data) == 4
+    assert len(fig.data) == len(METRIC_NAMES)
 
 
 def test_dendrogram_and_skipped_variant(sample_result):

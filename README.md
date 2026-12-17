@@ -83,7 +83,7 @@ fastforest reduce reaction_abundance_body_site.csv --target "Body site" --out re
 
 writes `features.csv`, `metrics.json` (parameters, metrics, timings, environment),
 `importances.csv`, `clusters.json` and a `figures/` directory. Useful options: `--bound 5e-4`,
-`--method accuracy|all`, `--importance mdi|permutation`, `--n-estimators 100`, `--seed 0`,
+`--method accuracy|mcc|macro_f1|all` (the metric the bound applies to), `--importance mdi|permutation`, `--n-estimators 100`, `--seed 0`,
 `--repeats 10` (selection frequencies and the stable core over ten seeds, in `stability.csv` and
 `stability.json`), `--no-redundancy`, `--no-umap`, `--no-figures`. Run `fastforest reduce --help` for the full list. CSV, TSV and
 Parquet inputs are accepted.

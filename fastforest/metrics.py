@@ -4,20 +4,31 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    matthews_corrcoef,
+    precision_score,
+    recall_score,
+)
 
-METRIC_NAMES = ("accuracy", "macro_precision", "macro_recall", "macro_f1")
+METRIC_NAMES = ("accuracy", "macro_precision", "macro_recall", "macro_f1", "mcc")
 """Metrics recorded for every model and split."""
 
 CRITERIA = {
     "accuracy": ("accuracy",),
+    "mcc": ("mcc",),
+    "macro_f1": ("macro_f1",),
     "all": ("accuracy", "macro_precision", "macro_recall"),
 }
 """Named metric sets the bound can be applied to."""
 
 
 def compute_metrics(y_true, y_pred) -> dict[str, float]:
-    """Return accuracy, macro precision, macro recall and macro F1 on the [0, 1] scale.
+    """Return accuracy, macro precision, macro recall, macro F1 and MCC.
+
+    The Matthews correlation coefficient (MCC) lies in [-1, 1], with 0 for a constant prediction;
+    with more than two classes it is the multiclass generalisation (R_K). The others lie in [0, 1].
 
     Parameters
     ----------
@@ -34,6 +45,7 @@ def compute_metrics(y_true, y_pred) -> dict[str, float]:
         "macro_precision": float(precision_score(y_true, y_pred, average="macro", zero_division=0)),
         "macro_recall": float(recall_score(y_true, y_pred, average="macro", zero_division=0)),
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "mcc": float(matthews_corrcoef(y_true, y_pred)),
     }
 
 
@@ -42,9 +54,10 @@ def criterion_metrics(criterion: str | Iterable[str]) -> tuple[str, ...]:
 
     Parameters
     ----------
-    criterion : {"accuracy", "all"} or iterable of str
-        ``"accuracy"`` uses accuracy only; ``"all"`` uses accuracy, macro precision and
-        macro recall. An iterable selects metrics from :data:`METRIC_NAMES` directly.
+    criterion : {"accuracy", "mcc", "macro_f1", "all"} or iterable of str
+        ``"accuracy"``, ``"mcc"`` and ``"macro_f1"`` use that metric only; ``"all"`` uses
+        accuracy, macro precision and macro recall. An iterable selects metrics from
+        :data:`METRIC_NAMES` directly.
     """
     if isinstance(criterion, str):
         if criterion not in CRITERIA:
@@ -58,8 +71,8 @@ def criterion_metrics(criterion: str | Iterable[str]) -> tuple[str, ...]:
 
 
 def metric_drops(reference: dict[str, float], candidate: dict[str, float]) -> dict[str, float]:
-    """Return ``reference - candidate`` for every metric (positive means the candidate is worse)."""
-    return {name: reference[name] - candidate[name] for name in METRIC_NAMES}
+    """Return ``reference - candidate`` per recorded metric (positive: the candidate is worse)."""
+    return {m: reference[m] - candidate[m] for m in METRIC_NAMES if m in reference}
 
 
 def within_bound(

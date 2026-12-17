@@ -148,7 +148,7 @@ def quantile_threshold_search(
         Validation metrics of the full model (the reference for the bound).
     bound : float, default 5e-4
         Maximum allowed drop, absolute on the [0, 1] scale.
-    criterion : {"accuracy", "all"} or iterable of str, default "accuracy"
+    criterion : {"accuracy", "mcc", "macro_f1", "all"} or iterable of str, default "accuracy"
         Metrics the bound applies to.
     q_start, q_step : float
         First quantile and step size.
@@ -247,9 +247,10 @@ class FastForest:
     bound : float, default 5e-4
         Maximum allowed drop of each criterion metric relative to the full model, absolute on
         the [0, 1] scale (``5e-4`` is 0.05 percentage points).
-    criterion : {"accuracy", "all"}, default "accuracy"
-        Metrics the bound applies to: accuracy only, or accuracy, macro precision and macro
-        recall together.
+    criterion : {"accuracy", "mcc", "macro_f1", "all"}, default "accuracy"
+        Metrics the bound applies to: accuracy, the Matthews correlation coefficient or macro F1
+        alone, or accuracy, macro precision and macro recall together ("all"). A drop in MCC is
+        absolute on its own scale, [-1, 1].
     n_estimators : int, default 100
         Trees per forest.
     max_features : float, int or str, default 0.5

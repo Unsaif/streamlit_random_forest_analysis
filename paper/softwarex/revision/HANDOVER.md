@@ -47,6 +47,8 @@ Stages, in order (reduced design, 2026-12-16):
 | `lanes` | RRF, all tables and seeds; varSelRF seeds 1 and 2 on the small tables. Up to three at a time, so these times are not reported |
 | `vsurf_seeds` | VSURF seeds 1 and 2 on the small tables |
 | `core` | accuracy of the stable core: ten repeats without the test rows of a split, evaluated on those rows, seeds 0 to 4, seven main tables, into `results/core/` |
+| `criterion` | bound on accuracy, MCC, macro F1, or accuracy with precision and recall, at 0.05 and 1 point, FastForest only |
+| `known` | every method on 12 constructed tables with known relevant features (`benchmarks/known_features.py`), into `results/known/` |
 | `combined_slow` | varSelRF and VSURF, seed 0, the three combined APOLLO tables, 1 h cap. VSURF uses ranger if that was at least 3 times faster than the default engine on GEMLeR with test accuracy within 1 point, else the default engine on 4 cores; the log names the choice |
 | `timings` | clean timings, seed 0, seven main tables, into `results/timings/` |
 | `summaries` | summary CSVs |

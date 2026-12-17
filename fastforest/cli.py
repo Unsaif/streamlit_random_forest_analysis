@@ -126,9 +126,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bound", type=float, default=5e-4, help="allowed metric drop (default 5e-4)")
     p.add_argument(
         "--method",
-        choices=("accuracy", "all"),
+        choices=("accuracy", "mcc", "macro_f1", "all"),
         default="accuracy",
-        help="bound on accuracy only, or on accuracy, precision and recall",
+        help="metric the bound applies to; all = accuracy, precision and recall together",
     )
     p.add_argument("--n-estimators", type=int, default=100, help="trees per forest")
     p.add_argument("--max-features", type=float, default=0.5, help="features per split")

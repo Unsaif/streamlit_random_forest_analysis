@@ -22,13 +22,16 @@ def test_compute_metrics_perfect_and_imperfect():
     m = compute_metrics([0, 0, 1, 1], [0, 0, 0, 0])
     assert m["accuracy"] == 0.5
     assert m["macro_recall"] == 0.5
+    assert m["mcc"] == 0.0  # a constant prediction carries no information
+    assert compute_metrics([0, 0, 1, 1], [1, 1, 0, 0])["mcc"] == -1.0
     assert m["macro_precision"] == 0.25  # zero_division=0 for the never-predicted class
 
 
 def test_criterion_metrics():
     assert criterion_metrics("accuracy") == ("accuracy",)
     assert criterion_metrics("all") == ("accuracy", "macro_precision", "macro_recall")
-    assert criterion_metrics(["macro_f1"]) == ("macro_f1",)
+    assert criterion_metrics(["macro_f1"]) == criterion_metrics("macro_f1") == ("macro_f1",)
+    assert criterion_metrics("mcc") == ("mcc",)
     with pytest.raises(ValueError):
         criterion_metrics("bogus")
     with pytest.raises(ValueError):
@@ -43,6 +46,10 @@ def test_within_bound_semantics():
     assert within_bound(ref, cand, 0.0101, "accuracy")
     assert not within_bound(ref, cand, 0.0099, "accuracy")
     assert not within_bound(ref, cand, 0.0101, "all")  # precision dropped by 0.3
+    # one rare class lost: accuracy hardly moves, MCC does
+    truth = [0] * 95 + [1] * 5
+    full, reduced = compute_metrics(truth, truth), compute_metrics(truth, [0] * 100)
+    assert within_bound(full, reduced, 0.05 + 1e-9) and not within_bound(full, reduced, 0.5, "mcc")
     better = {k: v + 0.1 for k, v in ref.items()}
     assert within_bound(ref, better, 0.0)
     assert metric_drops(ref, cand)["macro_precision"] == pytest.approx(0.3)

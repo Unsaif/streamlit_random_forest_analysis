@@ -71,6 +71,29 @@ def load_metadata(sources: list[dict], cache_dir: Path) -> pd.DataFrame:
     return meta
 
 
+def constructed_table(
+    *, n_informative: int, n_redundant: int, n_features: int, seed: int, **options
+) -> tuple[pd.DataFrame, pd.Series]:
+    """A classification table with known relevant features (``make_classification``).
+
+    The informative features and their linear combinations are named ``relevant_<i>``, the others
+    ``probe_<i>``; the column order is shuffled, so a feature's position says nothing.
+    """
+    from sklearn.datasets import make_classification
+
+    n_relevant = n_informative + n_redundant
+    X, y = make_classification(
+        n_features=n_features, n_informative=n_informative, n_redundant=n_redundant,
+        n_repeated=0, shuffle=False, random_state=seed, **options,
+    )  # fmt: skip
+    names = [f"relevant_{i}" for i in range(n_relevant)]
+    names += [f"probe_{i}" for i in range(n_features - n_relevant)]
+    rng = np.random.default_rng(seed)
+    rows, columns = rng.permutation(len(y)), rng.permutation(n_features)
+    frame = pd.DataFrame(X[rows][:, columns], columns=[names[c] for c in columns])
+    return frame, pd.Series(y[rows].astype(str), name="class")
+
+
 def load_raw(cfg: dict, root: Path, cache_dir: Path) -> tuple[pd.DataFrame, pd.Series]:
     """Load a dataset's features and labels as described by its config entry."""
     kind = cfg["kind"]
@@ -109,6 +132,8 @@ def load_raw(cfg: dict, root: Path, cache_dir: Path) -> tuple[pd.DataFrame, pd.S
         y = pd.Series(np.asarray(bunch.target).astype(str), name=cfg.get("target", "target"))
         log.info("OpenML %s: %d rows x %d features", cfg["openml_id"], *X.shape)
         return X, y
+    if kind == "make_classification":
+        return constructed_table(**cfg["construction"])
     raise ValueError(f"unknown dataset kind {kind!r}")
 
 

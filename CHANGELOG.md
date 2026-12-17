@@ -27,6 +27,9 @@ All notable changes to FastForest are documented here. The format follows
 - `fastforest.stable_core()` (module `fastforest.stability`) and `fastforest reduce --repeats N
   [--core-threshold F]`: repeat the pipeline over N seeds and report the selection frequency of
   every feature, the stable core and the mean pairwise Jaccard index of the selected sets.
+- The bound can be applied to the Matthews correlation coefficient or to macro F1 alone
+  (`criterion="mcc"` or `"macro_f1"`, `--method` on the command line, also in the app). MCC is
+  recorded for every stage and split. The default criterion is unchanged (accuracy).
 - `cluster_threshold=None` and `--no-redundancy` switch the redundancy step off. The default is
   unchanged.
 - Benchmark: varSelRF, VSURF, Vita (Janitza p-values) and RRF as further baselines, run through

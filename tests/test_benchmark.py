@@ -76,6 +76,7 @@ def test_benchmark_end_to_end(tmp_path):
         "macro_precision",
         "macro_recall",
         "macro_f1",
+        "mcc",
     }
     perm = json.loads(
         (tmp_path / "results" / "runs" / "sample" / "perm_threshold" / "seed0.json").read_text()

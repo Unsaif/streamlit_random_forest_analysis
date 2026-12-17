@@ -26,6 +26,13 @@ METRIC_LABELS = {
     "macro_precision": "Precision (macro)",
     "macro_recall": "Recall (macro)",
     "macro_f1": "F1 (macro)",
+    "mcc": "MCC",
+}
+CRITERION_LABELS = {
+    "accuracy": "accuracy",
+    "mcc": "Matthews correlation coefficient (MCC)",
+    "macro_f1": "F1 (macro)",
+    "all": "accuracy, precision and recall",
 }
 MAX_HISTOGRAM_FEATURES = 30
 
@@ -59,8 +66,8 @@ def sidebar_options() -> dict:
     opts: dict = {}
     opts["criterion"] = st.sidebar.selectbox(
         "Reduction criterion",
-        ["accuracy", "all"],
-        format_func=lambda v: "accuracy" if v == "accuracy" else "accuracy, precision and recall",
+        list(CRITERION_LABELS),
+        format_func=CRITERION_LABELS.get,
         help="Metrics that must stay within the bound of the model on all features.",
     )
     bound_e4 = st.sidebar.slider(
