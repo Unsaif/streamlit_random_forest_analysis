@@ -211,7 +211,8 @@ def worker(spec_path: Path) -> int:
                 "extra": selection.extra,
             }
         )
-        for key in ("interpretation_set", "p0_set"):  # secondary sets of VSURF and Vita
+        # secondary sets of VSURF, Vita and the stable core
+        for key in ("interpretation_set", "p0_set", "core80_set"):
             subset = [c for c in X.columns if c in set(selection.extra.get(key) or [])]
             if subset:
                 model = make_rf(spec["rf_params"], spec["seed"], spec["n_jobs"])

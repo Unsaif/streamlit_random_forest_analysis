@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from benchmarks import variants  # noqa: E402
+from benchmarks.methods import METHODS  # noqa: E402
 from benchmarks.summarize import (  # noqa: E402
     bound_table,
     collect_runs,
@@ -22,7 +23,9 @@ from benchmarks.summarize import (  # noqa: E402
     per_run_table,
     signed_rank_p,
 )
+from fastforest import load_sample  # noqa: E402
 from fastforest.datasets import sample_path  # noqa: E402
+from fastforest.split import make_splits  # noqa: E402
 from scripts.derive_madelon_relevant import relevant_by_correlation, singular_values  # noqa: E402
 
 
@@ -115,3 +118,21 @@ def test_madelon_derivation_recovers_a_constructed_set():
     assert lowest > highest
     values = singular_values(X[features])
     assert values[3] < 1e-6 * values[2]  # rank 3
+
+
+def test_stable_core_of_the_benchmark_never_uses_the_test_rows():
+    X, labels = load_sample()
+    y = pd.factorize(labels)[0]
+    splits = make_splits(y, random_state=0)
+    settings = {
+        "seed": 0, "params": {"n_repeats": 3}, "n_jobs": 2,
+        "context": {"fastforest": {"bound": 0.01}},
+        "rf_params": {"n_estimators": 15, "max_features": 0.5, "min_samples_leaf": 5},
+    }  # fmt: skip
+    core = METHODS["stable_core"](X, y, splits, **settings)
+    assert core.features and set(core.features) <= set(core.extra["core80_set"])
+    assert len(core.extra["set_sizes"]) == 3
+    X_other, y_other = X.copy(), y.copy()
+    X_other.iloc[splits.test] = 0
+    y_other[splits.test] = 0
+    assert METHODS["stable_core"](X_other, y_other, splits, **settings).features == core.features

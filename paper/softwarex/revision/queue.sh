@@ -92,6 +92,13 @@ PYTHON
   echo "VSURF engine on the combined tables: ${engine:=vsurf}"
   bench --methods varselrf "$engine" --datasets $COMBINED --seeds 0
 }
+# Accuracy of the stable core: ten repeats on the training and validation rows of a split, evaluated
+# on its test rows. Kept in results/core/, outside the method comparison and its tests.
+core() {
+  mkdir -p results/core
+  sed "s#^output_dir: results#output_dir: results/core#" benchmarks/config.yaml > "$Q/core.yaml"
+  bench --config "$Q/core.yaml" --methods stable_core --seeds 0 1 2 3 4 --datasets $SMALL $COMBINED
+}
 # Selection times at normal priority with nothing else of ours running; results/timings/.
 timings() {
   sed "s#^output_dir: results#output_dir: results/timings#" benchmarks/config.yaml > "$Q/timings.yaml"
@@ -100,7 +107,7 @@ timings() {
 }
 summaries() { "$PY" benchmarks/summarize.py && "$PY" benchmarks/variants.py summarize; }
 
-STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds combined_slow timings summaries"
+STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds core combined_slow timings summaries"
 
 case "${1:-}" in
   start)

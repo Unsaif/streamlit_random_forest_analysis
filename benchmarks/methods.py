@@ -30,7 +30,7 @@ from sklearn.multiclass import OneVsRestClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.fixes import parse_version
 
-from fastforest import FastForest
+from fastforest import FastForest, stable_core
 from fastforest.split import Splits
 
 
@@ -379,6 +379,39 @@ def random(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selecti
     return Selection(X.columns[np.sort(chosen)].tolist(), {"reference_n_features": int(size)})
 
 
+# ------------------------------------------------------------------------- stable core
+def stable_core_held_out(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selection:
+    """The stable core of repeated FastForest runs that never see the test split.
+
+    Every repeat draws its own train, validation and test rows from the training and validation
+    rows of ``splits``, so the test split can be used to evaluate the core. ``core80_set`` holds
+    the features selected in at least 80% of the repeats.
+    """
+    rows = np.sort(np.concatenate([splits.train, splits.val]))
+    result = stable_core(
+        X.iloc[rows].reset_index(drop=True),
+        y[rows],
+        n_repeats=params.get("n_repeats", 10),
+        random_state=100 * (seed + 1),  # no repeat shares its seed with another benchmark seed
+        n_estimators=rf_params["n_estimators"],
+        max_features=rf_params["max_features"],
+        min_samples_leaf=rf_params["min_samples_leaf"],
+        n_jobs=n_jobs,
+        **context["fastforest"],
+    )
+    frequency = result.frequency
+    return Selection(
+        list(result.core),
+        {
+            "n_repeats": len(result.seeds),
+            "set_sizes": [len(s) for s in result.feature_sets],
+            "n_union": len(frequency),
+            "jaccard_mean": result.jaccard_mean,
+            "core80_set": frequency.index[frequency.to_numpy() >= 0.8 - 1e-9].tolist(),
+        },
+    )
+
+
 METHODS: dict[str, Callable[..., Selection]] = {
     "fastforest_mdi": _fastforest("mdi"),
     "fastforest_perm": _fastforest("permutation"),
@@ -393,4 +426,5 @@ METHODS: dict[str, Callable[..., Selection]] = {
     "rrf": _r_method("rrf"),
     "full": full,
     "random": random,
+    "stable_core": stable_core_held_out,  # not in config.yaml: `core` stage of the revision queue
 }
