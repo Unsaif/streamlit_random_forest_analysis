@@ -106,3 +106,41 @@ def test_no_positive_importance_raises(small_synthetic):
         quantile_threshold_search(
             X_train, y_train, X_val, y_val, imp * 0.0, metrics_full, forest_factory=forest
         )
+
+
+def test_search_best_goes_on_to_the_best_score(small_synthetic):
+    X_train, y_train, X_val, y_val, imp, metrics_full, forest = _setup(small_synthetic)
+    trivial = {name: 0.0 for name in metrics_full}  # every candidate satisfies the bound
+    args = (X_train, y_train, X_val, y_val, imp, trivial)
+    first = quantile_threshold_search(*args, bound=0.01, forest_factory=forest)
+    best = quantile_threshold_search(
+        *args, bound=0.01, forest_factory=forest, search="best", patience=200
+    )
+    scores = [step.metrics["accuracy"] for step in best.history]
+    assert first.q_final == 0.99 and len(best.history) > len(first.history)
+    within = [s.n_features for s in best.history if s.metrics["accuracy"] >= max(scores) - 0.01]
+    assert len(best.features) == min(within)
+    short = quantile_threshold_search(
+        *args, bound=0.01, forest_factory=forest, search="best", patience=1
+    )
+    assert len(short.history) <= len(best.history)
+
+
+def test_search_best_without_success_keeps_all_positive_features(small_synthetic):
+    X_train, y_train, X_val, y_val, imp, metrics_full, forest = _setup(small_synthetic)
+    unreachable = {name: 2.0 for name in metrics_full}
+    res = quantile_threshold_search(
+        X_train, y_train, X_val, y_val, imp, unreachable, forest_factory=forest, search="best"
+    )
+    assert not res.bound_satisfied and res.q_final is None
+    assert len(res.features) == int((imp > 0).sum())
+
+
+def test_search_options_are_checked():
+    import pytest
+
+    from fastforest import FastForest
+
+    for options in ({"search": "other"}, {"patience": 0}):
+        with pytest.raises(ValueError):
+            FastForest(**options)

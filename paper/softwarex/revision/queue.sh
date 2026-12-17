@@ -101,6 +101,8 @@ core() {
 }
 # Every method on constructed tables whose relevant features are known; results/known/.
 known() { "$PY" benchmarks/known_features.py run && "$PY" benchmarks/known_features.py summarize; }
+# FastForest continued to the best validation score, on the tables of the main comparison.
+search() { "$PY" benchmarks/variants.py run search && "$PY" benchmarks/variants.py summarize; }
 # The bound on accuracy, MCC, macro F1 or accuracy with precision and recall; FastForest only.
 criterion() { "$PY" benchmarks/variants.py run criterion && "$PY" benchmarks/variants.py summarize; }
 # Selection times at normal priority with nothing else of ours running; results/timings/.
@@ -112,7 +114,7 @@ timings() {
 summaries() { "$PY" benchmarks/summarize.py && "$PY" benchmarks/variants.py summarize &&
   "$PY" benchmarks/known_features.py summarize; }
 
-STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds core criterion known combined_slow timings summaries"
+STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds core known search criterion combined_slow timings summaries"
 
 case "${1:-}" in
   start)

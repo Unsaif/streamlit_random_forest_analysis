@@ -30,6 +30,10 @@ All notable changes to FastForest are documented here. The format follows
 - The bound can be applied to the Matthews correlation coefficient or to macro F1 alone
   (`criterion="mcc"` or `"macro_f1"`, `--method` on the command line, also in the app). MCC is
   recorded for every stage and split. The default criterion is unchanged (accuracy).
+- `search="best"` (`--search best`): the threshold search goes on past the first set within the
+  bound, until the validation score no longer rises (`patience`, default 10 candidates), and
+  returns the smallest set within the bound of the best one. The default, `"smallest"`, is
+  unchanged.
 - `cluster_threshold=None` and `--no-redundancy` switch the redundancy step off. The default is
   unchanged.
 - Benchmark: varSelRF, VSURF, Vita (Janitza p-values) and RRF as further baselines, run through

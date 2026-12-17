@@ -44,6 +44,9 @@ DESIGNS = {
 }
 N_TABLES = 3
 LEFT_OUT = ("vsurf_ranger",)
+# FastForest looking for the relevant features; rule and patience fixed on 2026-12-17, after a look
+# at Madelon and before any run on these tables
+BEST = {"importance": "mdi", "search": "best", "cluster_threshold": None}
 
 
 def known_config(cfg: dict) -> dict:
@@ -52,6 +55,7 @@ def known_config(cfg: dict) -> dict:
     out["output_dir"] = str(Path(cfg["output_dir"]) / "known")
     out["prepared_dir"] = str(Path(cfg["prepared_dir"]) / "known")
     out["methods"] = {m: p for m, p in cfg["methods"].items() if m not in LEFT_OUT}
+    out["methods"] = {"fastforest_best": BEST, **out["methods"]}
     out["datasets"] = {}
     for design, shape in DESIGNS.items():
         n_relevant = shape["n_informative"] + shape["n_redundant"]

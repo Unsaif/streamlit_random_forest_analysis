@@ -137,6 +137,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--importance", choices=("mdi", "permutation"), default="mdi", help="importance method"
     )
     p.add_argument("--cluster-threshold", type=float, default=0.01, help="redundancy cut (1-rho)")
+    p.add_argument(
+        "--search",
+        choices=("smallest", "best"),
+        default="smallest",
+        help="stop at the first set within the bound, or go on to the best validation score",
+    )
     p.add_argument("--no-redundancy", action="store_true", help="skip the redundancy step")
     p.add_argument("--no-enforce-bound", action="store_true", help="disable D6 bound enforcement")
     p.add_argument("--split", choices=("stratified", "random"), default="stratified")
@@ -198,6 +204,7 @@ def cmd_reduce(args: argparse.Namespace) -> int:
         max_features=args.max_features,
         min_samples_leaf=args.min_samples_leaf,
         importance=args.importance,
+        search=args.search,
         cluster_threshold=None if args.no_redundancy else args.cluster_threshold,
         enforce_bound=not args.no_enforce_bound,
         split=args.split,

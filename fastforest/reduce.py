@@ -67,6 +67,9 @@ def make_forest(
     )
 
 
+SEARCH_MODES = ("smallest", "best")
+
+
 def quantile_levels(q_start: float = 0.99, q_step: float = 0.01) -> list[float]:
     """Return the quantile levels ``q_start, q_start - q_step, …, 0.0`` (bug B2 fix).
 
@@ -125,6 +128,8 @@ def quantile_threshold_search(
     criterion="accuracy",
     q_start: float = 0.99,
     q_step: float = 0.01,
+    search: str = "smallest",
+    patience: int = 10,
     forest_factory: Callable[[], RandomForestClassifier] | None = None,
     callback: Callback | None = None,
 ) -> SearchResult:
@@ -135,6 +140,11 @@ def quantile_threshold_search(
     retrained on them and evaluated on the validation split, and the search stops at the first
     ``q`` for which every metric in ``criterion`` drops by at most ``bound``. If no ``q``
     succeeds, all of ``I+`` is kept and the bound is re-checked on that model.
+
+    That is ``search="smallest"``. With ``search="best"`` the search goes on past the first
+    success until ``patience`` retrained candidates in a row have not raised the best score, the
+    mean of the criterion metrics. It returns the smallest candidate that satisfies the bound and
+    scores within ``bound`` of the best one.
 
     Parameters
     ----------
@@ -152,6 +162,10 @@ def quantile_threshold_search(
         Metrics the bound applies to.
     q_start, q_step : float
         First quantile and step size.
+    search : {"smallest", "best"}, default "smallest"
+        Where the search ends (see above).
+    patience : int, default 10
+        Retrained candidates without a better score after which ``search="best"`` ends.
     forest_factory : callable, optional
         Returns a fresh unfitted forest; defaults to :func:`make_forest`.
     callback : callable, optional
@@ -163,6 +177,10 @@ def quantile_threshold_search(
         Selected features (descending importance), fitted model, validation metrics, final
         quantile (None for the fallback), whether the bound held, and the step history.
     """
+    if search not in SEARCH_MODES:
+        raise ValueError(f"search must be one of {SEARCH_MODES}")
+    if patience < 1:
+        raise ValueError("patience must be at least 1")
     factory = forest_factory or make_forest
     criterion_names = criterion_metrics(criterion)
     imp = pd.Series(importances, dtype=np.float64)
@@ -199,6 +217,10 @@ def quantile_threshold_search(
             callback({"stage": "search", "message": "threshold search", "step": step})
         return step
 
+    # search="best": candidates that can still be returned, smallest first
+    open_candidates: list[tuple[float, list[str], Any, dict[str, float], float]] = []
+    best_score, since_best = -np.inf, 0
+
     for q in quantile_levels(q_start, q_step):
         threshold = float(positive.quantile(q))
         features = names[values > threshold].tolist()
@@ -206,8 +228,23 @@ def quantile_threshold_search(
             continue
         model, metrics, retrained = evaluate(features)
         step = record(q, threshold, features, model, metrics, retrained)
-        if step.satisfied:
-            return SearchResult(features, model, metrics, q, True, history)
+        if search == "smallest":
+            if step.satisfied:
+                return SearchResult(features, model, metrics, q, True, history)
+            continue
+        if not step.satisfied or not retrained:
+            since_best += bool(open_candidates) and retrained
+        else:
+            score = float(np.mean([metrics[m] for m in criterion_names]))
+            since_best = 0 if score > best_score else since_best + 1
+            best_score = max(best_score, score)
+            open_candidates.append((q, features, model, metrics, score))
+            open_candidates = [c for c in open_candidates if c[-1] >= best_score - bound]
+        if since_best >= patience:
+            break
+    if open_candidates:
+        q, features, model, metrics, _ = open_candidates[0]
+        return SearchResult(features, model, metrics, q, True, history)
 
     features = positive.index.tolist()
     model, metrics, retrained = evaluate(features)
@@ -263,6 +300,15 @@ class FastForest:
         Permutations per feature when ``importance="permutation"``.
     q_start, q_step : float, default 0.99 and 0.01
         Quantile schedule of the threshold search.
+    search : {"smallest", "best"}, default "smallest"
+        ``"smallest"`` stops at the first feature set within the bound of the full model.
+        ``"best"`` goes on until the validation score no longer rises and returns the smallest set
+        within the bound of the best one. Use it with ``cluster_threshold=None`` to look for the
+        relevant features and not only for a sufficient set. It trains more forests, and it does
+        not guarantee that every relevant feature is found.
+    patience : int, default 10
+        With ``search="best"``, the number of candidates in a row without a better score after
+        which the search ends.
     cluster_threshold : float or None, default 0.01
         Cut height (``1 - rho``) for redundancy clustering; 0.01 merges ``rho >= 0.99``. None
         switches the redundancy step off.
@@ -301,6 +347,8 @@ class FastForest:
         n_repeats: int = 5,
         q_start: float = 0.99,
         q_step: float = 0.01,
+        search: str = "smallest",
+        patience: int = 10,
         cluster_threshold: float | None = 0.01,
         enforce_bound: bool = True,
         split: str = "stratified",
@@ -320,6 +368,10 @@ class FastForest:
         if bound < 0:
             raise ValueError("bound must be non-negative")
         quantile_levels(q_start, q_step)
+        if search not in SEARCH_MODES:
+            raise ValueError(f"search must be one of {SEARCH_MODES}")
+        if patience < 1:
+            raise ValueError("patience must be at least 1")
         self.bound = bound
         self.criterion = criterion
         self.n_estimators = n_estimators
@@ -329,6 +381,8 @@ class FastForest:
         self.n_repeats = n_repeats
         self.q_start = q_start
         self.q_step = q_step
+        self.search = search
+        self.patience = patience
         self.cluster_threshold = cluster_threshold
         self.enforce_bound = enforce_bound
         self.split = split
@@ -352,6 +406,8 @@ class FastForest:
             "n_repeats": self.n_repeats,
             "q_start": self.q_start,
             "q_step": self.q_step,
+            "search": self.search,
+            "patience": self.patience,
             "cluster_threshold": self.cluster_threshold,
             "enforce_bound": self.enforce_bound,
             "split": self.split,
@@ -500,6 +556,8 @@ class FastForest:
             criterion=self.criterion,
             q_start=self.q_start,
             q_step=self.q_step,
+            search=self.search,
+            patience=self.patience,
             forest_factory=self._forest,
             callback=callback,
         )
@@ -528,6 +586,11 @@ class FastForest:
             f"{len(redundancy.drop)} features dropped",
         )
 
+        # With search="best" the redundancy step must not undo what the longer search gained.
+        reference = metrics_full_val
+        if self.search == "best":
+            reference = {m: max(v, search.metrics_val[m]) for m, v in metrics_full_val.items()}
+
         # S6 ---------------------------------------------------------------------------------
         features_final, model_final, metrics_final_val, reinserted = self._final_model(
             X_train,
@@ -537,7 +600,7 @@ class FastForest:
             features_important,
             redundancy.drop,
             imp_important,
-            metrics_full_val,
+            reference,
             model_important,
             search.metrics_val,
         )
@@ -613,7 +676,7 @@ class FastForest:
         features_important: list[str],
         dropped: list[str],
         imp_important: pd.Series,
-        metrics_full_val: dict[str, float],
+        reference: dict[str, float],
         model_important: RandomForestClassifier,
         metrics_important_val: dict[str, float],
     ) -> tuple[list[str], RandomForestClassifier, dict[str, float], list[str]]:
@@ -640,7 +703,7 @@ class FastForest:
             position = {name: i for i, name in enumerate(features_important)}
             candidates = sorted(dropped, key=lambda n: (-float(imp_important[n]), position[n]))
             for name in candidates:
-                if within_bound(metrics_full_val, metrics, self.bound, self.criterion):
+                if within_bound(reference, metrics, self.bound, self.criterion):
                     break
                 reinserted.append(name)
                 keep = set(features) | {name}

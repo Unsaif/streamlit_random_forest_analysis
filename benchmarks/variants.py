@@ -54,6 +54,19 @@ GROUPS: dict[str, dict] = {
             "redundancy_cut_0.95": {"cluster_threshold": 0.05},
         },
     },
+    # the search continued to the best validation score, redundancy step off
+    "search": {
+        "datasets": [
+            "madelon",
+            "body_site",
+            "gisette",
+            "gemler_breast",
+            "rp_combined_phylum",
+            "rp_combined_order",
+            "rp_combined_genus",
+        ],
+        "variants": {"best": {"search": "best", "cluster_threshold": None}},
+    },
     # the metric the bound applies to, at the default bound and at one point
     "criterion": {
         "datasets": ["body_site", "madelon", "rp_combined_phylum", "rp_combined_order"],

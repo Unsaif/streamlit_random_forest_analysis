@@ -86,6 +86,7 @@ def _fastforest(importance: str):
             n_estimators=rf_params["n_estimators"],
             max_features=rf_params["max_features"],
             min_samples_leaf=rf_params["min_samples_leaf"],
+            search=ff_params.get("search", "smallest"),
             importance=importance,
             n_repeats=params.get("n_repeats", 5),
             n_jobs=n_jobs,
@@ -415,6 +416,7 @@ def stable_core_held_out(X, y, splits, *, seed, params, rf_params, n_jobs, conte
 METHODS: dict[str, Callable[..., Selection]] = {
     "fastforest_mdi": _fastforest("mdi"),
     "fastforest_perm": _fastforest("permutation"),
+    "fastforest_best": _fastforest("mdi"),  # search: best; known_features.py only
     "boruta": boruta,
     "rfecv": rfecv,
     "perm_threshold": perm_threshold,
