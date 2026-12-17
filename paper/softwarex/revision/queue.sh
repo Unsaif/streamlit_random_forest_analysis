@@ -114,7 +114,7 @@ timings() {
 summaries() { "$PY" benchmarks/summarize.py && "$PY" benchmarks/variants.py summarize &&
   "$PY" benchmarks/known_features.py summarize; }
 
-STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds core known search criterion combined_slow timings summaries"
+STAGES="small_seed0 vsurf_ranger variants vita lanes vsurf_seeds search criterion known core combined_slow timings summaries"
 
 case "${1:-}" in
   start)
