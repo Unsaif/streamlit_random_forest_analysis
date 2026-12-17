@@ -45,9 +45,9 @@ def _run(method, seed, accuracy, **extra):
 
 def test_paired_and_bound_tables():
     runs = [_run("fastforest_mdi", s, 0.9, bound_satisfied=True, final_bound_satisfied=True)
-            for s in range(3)]  # fmt: skip
+            for s in range(5)]  # fmt: skip
     runs += [_run("fastforest_perm", s, 0.8, bound_satisfied=s > 1, final_bound_satisfied=s > 0)
-             for s in range(3)]  # fmt: skip
+             for s in range(5)]  # fmt: skip
     runs += [_run("vsurf", 0, 0.95, r_seconds=4.0), _run("vsurf", 1, 0.9, r_seconds=4.0)]
     runs.append({"dataset": "toy", "method": "vsurf", "seed": 2, "status": "timeout"})
     runs.append(_run("vita", 0, 0.9))  # a single seed: no paired row
@@ -59,11 +59,13 @@ def test_paired_and_bound_tables():
     assert row["n"] == 2 and row["diff_mean"] == pytest.approx(-0.025)
     assert (row["n_reference_better"], row["n_equal"], row["n_reference_worse"]) == (0, 1, 1)
     perm = paired.loc[("test_macro_f1", "fastforest_perm")]
-    assert perm["p_sign"] == perm["p_wilcoxon"] == pytest.approx(0.25)
-    assert perm["p_wilcoxon_holm"] == pytest.approx(0.5)
+    assert perm["p_sign"] == perm["p_wilcoxon"] == pytest.approx(0.0625)
+    # two seeds are described, not tested, and do not enter the Holm adjustment
+    assert row[["p_wilcoxon", "p_sign", "p_wilcoxon_holm"]].isna().all()
+    assert perm["p_wilcoxon_holm"] == pytest.approx(0.0625)
     bound = bound_table(per_run).set_index(["method", "dataset"])
-    assert bound.loc[("fastforest_mdi", "all")].tolist() == [3, 3, 3]
-    assert bound.loc[("fastforest_perm", "all")].tolist() == [3, 1, 2]
+    assert bound.loc[("fastforest_mdi", "all")].tolist() == [5, 5, 5]
+    assert bound.loc[("fastforest_perm", "all")].tolist() == [5, 3, 4]
 
 
 def test_collect_runs_ignores_r_progress_files(tmp_path):

@@ -203,6 +203,10 @@ def signed_rank_p(differences) -> float:
     return float(np.mean(np.abs(null - centre) >= observed - 1e-9))
 
 
+# Fewer shared seeds than this are described, not tested (VSURF and varSelRF have three).
+MIN_SEEDS_TO_TEST = 5
+
+
 def paired_table(
     per_run: pd.DataFrame,
     reference: str = "fastforest_mdi",
@@ -210,9 +214,10 @@ def paired_table(
 ) -> pd.DataFrame:
     """``reference`` minus every other method on the same seeds (same splits), per dataset.
 
-    Positive differences favour the reference. Rows need at least two shared seeds. The splits
-    of different seeds overlap, so the differences are not independent and the p-values are
-    descriptive. ``p_wilcoxon_holm`` is adjusted over the methods of one dataset and metric.
+    Positive differences favour the reference. Rows need at least two shared seeds, p-values at
+    least ``MIN_SEEDS_TO_TEST``. The splits of different seeds overlap, so the differences are not
+    independent and the p-values are descriptive. ``p_wilcoxon_holm`` is adjusted over the tested
+    methods of one dataset and metric.
     """
     ok = per_run[per_run["status"] == "ok"]
     rows = []
@@ -227,6 +232,7 @@ def paired_table(
                 if len(diff) < 2:
                     continue
                 wins, losses = int((diff > 0).sum()), int((diff < 0).sum())
+                tested = len(diff) >= MIN_SEEDS_TO_TEST
                 sign_p = binomtest(wins, wins + losses).pvalue if wins + losses else 1.0
                 block.append(
                     {
@@ -239,14 +245,16 @@ def paired_table(
                         "n_reference_better": wins,
                         "n_equal": len(diff) - wins - losses,
                         "n_reference_worse": losses,
-                        "p_wilcoxon": signed_rank_p(diff),
-                        "p_sign": sign_p,
+                        "p_wilcoxon": signed_rank_p(diff) if tested else np.nan,
+                        "p_sign": sign_p if tested else np.nan,
+                        "p_wilcoxon_holm": np.nan,
                     }
                 )
-            order = sorted(range(len(block)), key=lambda i: block[i]["p_wilcoxon"])
+            tests = [i for i, row in enumerate(block) if row["n"] >= MIN_SEEDS_TO_TEST]
+            order = sorted(tests, key=lambda i: block[i]["p_wilcoxon"])
             running = 0.0
             for rank, i in enumerate(order):
-                running = max(running, (len(block) - rank) * block[i]["p_wilcoxon"])
+                running = max(running, (len(order) - rank) * block[i]["p_wilcoxon"])
                 block[i]["p_wilcoxon_holm"] = min(1.0, running)
             rows.extend(block)
     return pd.DataFrame(rows)

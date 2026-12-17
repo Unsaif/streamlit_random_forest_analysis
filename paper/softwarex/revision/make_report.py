@@ -123,7 +123,8 @@ def paired(source: Path) -> None:
                 name(r.dataset), METHOD_LABELS[r.method], r.n,
                 f"{100 * r.diff_mean:+.2f} ± {100 * r.diff_sd:.2f}",
                 f"{r.n_reference_better}/{r.n_equal}/{r.n_reference_worse}",
-                f"{r.p_wilcoxon:.3f}", f"{r.p_wilcoxon_holm:.3f}", f"{r.p_sign:.3f}",
+                *("–" if p != p else f"{p:.3f}"
+                  for p in (r.p_wilcoxon, r.p_wilcoxon_holm, r.p_sign)),
             ]
             for d in TABLES
             for r in table[(table.dataset == d) & (table.metric == metric)].itertuples()
@@ -134,7 +135,8 @@ def paired(source: Path) -> None:
              "Holm p", "Sign p"],
             rows,
             "Positive values favour FastForest. The splits of different seeds share rows, so the "
-            "p-values are descriptive. At n = 5 the smallest attainable Wilcoxon p is 0.0625.",
+            "p-values are descriptive. At n = 5 the smallest attainable Wilcoxon p is 0.0625. "
+            "Methods with fewer than five seeds are described, not tested (–).",
         )  # fmt: skip
 
 
