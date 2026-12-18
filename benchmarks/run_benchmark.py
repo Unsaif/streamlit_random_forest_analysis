@@ -327,6 +327,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--methods", nargs="*", help="subset of method names")
     parser.add_argument("--seeds", nargs="*", type=int, help="subset of seeds")
     parser.add_argument("--scalability", action="store_true", help="FastForest on the full rows")
+    parser.add_argument(
+        "--scalability-methods",
+        nargs="+",
+        default=["fastforest_mdi"],
+        help="methods run on the full rows with --scalability (default: FastForest only)",
+    )
     parser.add_argument("--prepare-only", action="store_true", help="prepare datasets and stop")
     parser.add_argument("--force", action="store_true", help="re-run even if a result exists")
     parser.add_argument(
@@ -375,9 +381,9 @@ def main(argv: list[str] | None = None) -> int:
             if not meta.get("scalability"):
                 continue
             data_path = paths["full"]
-            # T3 times FastForest's default configuration; the permutation variant would take
-            # many hours per full-size table (n_features x n_repeats forest predictions).
-            run_methods = [m for m in methods if m == "fastforest_mdi"]
+            # T3 times FastForest's default configuration; other methods run on the full rows
+            # only when named, e.g. one Boruta run as a reference for the largest table.
+            run_methods = [m for m in methods if m in args.scalability_methods]
             run_seeds = seeds[: dcfg.get("scalability_seeds", cfg.get("scalability_seeds", 1))]
             max_seeds: dict[str, int] = {}
         else:

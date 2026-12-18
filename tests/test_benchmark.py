@@ -196,3 +196,42 @@ def test_recovery_table_precision_and_recall():
     assert first["precision"] == pytest.approx(2 / 3)
     assert first["recall"] == pytest.approx(0.5)
     assert pd.isna(rec.iloc[1]["precision"]) and rec.iloc[1]["recall"] == 0
+
+
+def test_scalability_runs_only_the_named_methods(tmp_path):
+    config = {
+        "output_dir": str(tmp_path / "results"),
+        "prepared_dir": str(tmp_path / "prepared"),
+        "seeds": [0],
+        "split": {"val_size": 0.2, "test_size": 0.2},
+        "comparison_max_rows": 300,
+        "min_class_size": 10,
+        "n_jobs": 2,
+        "timeout_hours": 1,
+        "final_model": {"n_estimators": 10, "max_features": 0.5, "min_samples_leaf": 5},
+        "fastforest": {"bound": 0.02, "criterion": "accuracy", "cluster_threshold": 0.01},
+        "methods": {"fastforest_mdi": {"importance": "mdi"}, "full": {}, "l1_logistic": {}},
+        "datasets": {
+            "sample": {
+                "name": "bundled sample",
+                "source": "test",
+                "kind": "csv",
+                "path": str(sample_path()),
+                "target": "Body site",
+                "feature_type": "continuous",
+                "scalability": True,
+            }
+        },
+    }
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(config))
+    runs = tmp_path / "results" / "runs_scalability" / "sample"
+
+    assert run_main(["--config", str(config_path), "--scalability"]) == 0
+    assert sorted(p.name for p in runs.iterdir()) == ["fastforest_mdi"]  # default: FastForest
+
+    args = ["--config", str(config_path), "--scalability", "--scalability-methods", "full"]
+    assert run_main(args) == 0
+    assert sorted(p.name for p in runs.iterdir()) == ["fastforest_mdi", "full"]
+    record = json.loads((runs / "full" / "seed0.json").read_text())
+    assert record["status"] == "ok" and record["n_rows"] > 300  # the full rows, not the subsample
