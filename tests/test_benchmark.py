@@ -250,3 +250,12 @@ def test_fit_rows_train_val_adds_the_validation_rows():
     assert list(y_tr) == [0, 1, 2, 3, 4, 5]
     X_tv, y_tv = _fit_rows(X, y, splits, {"fit_rows": "train_val"})
     assert list(y_tv) == [0, 1, 2, 3, 4, 5, 6, 7] and list(X_tv["a"]) == list(y_tv)
+
+
+def test_selection_rf_params_overrides_max_features_only_when_given():
+    from benchmarks.methods import _selection_rf_params
+
+    shared = {"n_estimators": 100, "max_features": 0.5, "min_samples_leaf": 5}
+    assert _selection_rf_params(shared, {}) == shared
+    assert _selection_rf_params(shared, {"max_features": "sqrt"})["max_features"] == "sqrt"
+    assert shared["max_features"] == 0.5

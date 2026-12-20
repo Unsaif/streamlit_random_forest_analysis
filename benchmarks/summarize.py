@@ -39,6 +39,7 @@ METHOD_LABELS = {
     "fastforest_best": "FastForest (relevant-feature search)",
     "boruta": "Boruta",
     "boruta_tv": "Boruta (training + validation rows)",
+    "boruta_sqrt": "Boruta (square-root features per node)",
     "rfecv": "RFECV",
     "perm_threshold": "Permutation > 0",
     "l1_logistic": "L1 logistic",
@@ -436,7 +437,7 @@ def figure_reduction_vs_accuracy(per_run: pd.DataFrame, cfg: dict | None = None)
     nrows = int(np.ceil(len(datasets) / ncols))
     fig = Figure(figsize=(4.2 * ncols, 3.6 * nrows))
     axes = fig.subplots(nrows, ncols, squeeze=False)
-    markers = dict(zip(METHOD_ORDER, "o s ^ v D P < p d h > X * 8 1 2 3".split(), strict=True))
+    markers = dict(zip(METHOD_ORDER, "o s ^ v D P < p d h > X * 8 1 2 3 4".split(), strict=True))
     for i, dataset in enumerate(datasets):
         ax = axes[i // ncols][i % ncols]
         sub = ok[ok["dataset"] == dataset]

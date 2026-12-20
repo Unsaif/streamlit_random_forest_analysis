@@ -131,11 +131,19 @@ def _fastforest(importance: str):
 
 
 # ------------------------------------------------------------------------------ Boruta
+def _selection_rf_params(rf_params: dict, params: dict) -> dict:
+    """Forest settings for a selector: the shared forest, with ``max_features`` overridable per
+    method (e.g. ``"sqrt"``); the forest that evaluates the selection is not affected."""
+    if "max_features" in params:
+        return {**rf_params, "max_features": params["max_features"]}
+    return rf_params
+
+
 def boruta(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selection:
     from boruta import BorutaPy
 
     X_train, y_train = _fit_rows(X, y, splits, params)
-    estimator = make_rf(rf_params, seed, n_jobs)
+    estimator = make_rf(_selection_rf_params(rf_params, params), seed, n_jobs)
     selector = BorutaPy(
         estimator,
         n_estimators=rf_params["n_estimators"],  # S2 hyper-parameters, not Boruta's "auto" rule
@@ -428,6 +436,7 @@ METHODS: dict[str, Callable[..., Selection]] = {
     "fastforest_best": _fastforest("mdi"),  # search: best; known_features.py only
     "boruta": boruta,
     "boruta_tv": boruta,  # fit_rows: train_val in the config
+    "boruta_sqrt": boruta,  # max_features: sqrt in the config
     "rfecv": rfecv,
     "perm_threshold": perm_threshold,
     "l1_logistic": l1_logistic,
