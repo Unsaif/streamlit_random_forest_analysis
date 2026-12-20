@@ -74,7 +74,7 @@ def machine_label() -> str:
     return platform.processor() or platform.machine()
 
 
-R_METHODS = {"varselrf", "vsurf", "vsurf_ranger", "vita", "rrf"}
+R_METHODS = {"varselrf", "vsurf", "vsurf_ranger", "varselrf_tv", "vsurf_tv", "vita", "rrf"}
 
 
 class _TreeMemory:

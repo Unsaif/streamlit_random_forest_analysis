@@ -235,3 +235,18 @@ def test_scalability_runs_only_the_named_methods(tmp_path):
     assert sorted(p.name for p in runs.iterdir()) == ["fastforest_mdi", "full"]
     record = json.loads((runs / "full" / "seed0.json").read_text())
     assert record["status"] == "ok" and record["n_rows"] > 300  # the full rows, not the subsample
+
+
+def test_fit_rows_train_val_adds_the_validation_rows():
+    import numpy as np
+
+    from benchmarks.methods import _fit_rows
+    from fastforest.split import Splits
+
+    X = pd.DataFrame({"a": range(10)})
+    y = np.arange(10)
+    splits = Splits(train=np.array([0, 1, 2, 3, 4, 5]), val=np.array([6, 7]), test=np.array([8, 9]))
+    X_tr, y_tr = _fit_rows(X, y, splits, {})
+    assert list(y_tr) == [0, 1, 2, 3, 4, 5]
+    X_tv, y_tv = _fit_rows(X, y, splits, {"fit_rows": "train_val"})
+    assert list(y_tv) == [0, 1, 2, 3, 4, 5, 6, 7] and list(X_tv["a"]) == list(y_tv)

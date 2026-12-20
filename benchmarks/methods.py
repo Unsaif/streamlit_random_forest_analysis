@@ -48,6 +48,15 @@ def _train(X: pd.DataFrame, y: np.ndarray, splits: Splits):
     return X.iloc[splits.train], y[splits.train]
 
 
+def _fit_rows(X: pd.DataFrame, y: np.ndarray, splits: Splits, params: dict):
+    """Rows a selector fits on: the training rows, or with ``fit_rows: train_val`` the training
+    and validation rows together, i.e. every row FastForest sees before the test split."""
+    if params.get("fit_rows", "train") == "train_val":
+        rows = np.concatenate([splits.train, splits.val])
+        return X.iloc[rows], y[rows]
+    return _train(X, y, splits)
+
+
 def _val(X: pd.DataFrame, y: np.ndarray, splits: Splits):
     return X.iloc[splits.val], y[splits.val]
 
@@ -125,7 +134,7 @@ def _fastforest(importance: str):
 def boruta(X, y, splits, *, seed, params, rf_params, n_jobs, context) -> Selection:
     from boruta import BorutaPy
 
-    X_train, y_train = _train(X, y, splits)
+    X_train, y_train = _fit_rows(X, y, splits, params)
     estimator = make_rf(rf_params, seed, n_jobs)
     selector = BorutaPy(
         estimator,
@@ -312,7 +321,7 @@ R_SCRIPT = Path(__file__).resolve().parent / "r_select.R"
 
 
 def _r_method(method: str):
-    """A selector implemented in ``r_select.R``; it sees the training rows only.
+    """A selector implemented in ``r_select.R``; it sees the training rows (see ``_fit_rows``).
 
     The table is handed over as a Parquet file with neutral column names (V1..Vp), because R
     rewrites names such as ``EX_glc(e)``; the selection comes back as column positions.
@@ -322,7 +331,7 @@ def _r_method(method: str):
         rscript = os.environ.get("RSCRIPT") or shutil.which("Rscript")
         if rscript is None:
             raise RuntimeError("Rscript not found: put it on PATH or set RSCRIPT")
-        X_train, y_train = _train(X, y, splits)
+        X_train, y_train = _fit_rows(X, y, splits, params)
         table = X_train.set_axis([f"V{i + 1}" for i in range(X.shape[1])], axis=1)
         table = table.astype(np.float64).reset_index(drop=True)
         table[".y"] = np.char.add("c", np.asarray(y_train).astype(str))
@@ -418,12 +427,15 @@ METHODS: dict[str, Callable[..., Selection]] = {
     "fastforest_perm": _fastforest("permutation"),
     "fastforest_best": _fastforest("mdi"),  # search: best; known_features.py only
     "boruta": boruta,
+    "boruta_tv": boruta,  # fit_rows: train_val in the config
     "rfecv": rfecv,
     "perm_threshold": perm_threshold,
     "l1_logistic": l1_logistic,
     "varselrf": _r_method("varselrf"),
     "vsurf": _r_method("vsurf"),
     "vsurf_ranger": _r_method("vsurf"),  # RFimplem: ranger in the config
+    "varselrf_tv": _r_method("varselrf"),  # fit_rows: train_val in the config
+    "vsurf_tv": _r_method("vsurf"),  # fit_rows: train_val in the config
     "vita": _r_method("vita"),
     "rrf": _r_method("rrf"),
     "full": full,

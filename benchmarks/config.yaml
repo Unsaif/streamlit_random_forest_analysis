@@ -45,13 +45,20 @@ methods:
   vsurf_ranger:    { timeout_hours: 2, RFimplem: ranger, only_datasets: [gemler_breast, rp_combined_phylum, rp_combined_order, rp_combined_genus] }
   vita:            { timeout_hours: 2, num_trees: 5000, alpha: 0.05 }   # ranger holdoutRF + Janitza p-values
   rrf:             { timeout_hours: 2 }                      # RRF defaults
+  # Boruta, varSelRF and VSURF on the training and validation rows together, the rows FastForest
+  # sees before the test split (Tim, 2026-12-20); the seven tables of the main comparison.
+  boruta_tv:       { max_iter: 100, perc: 100, alpha: 0.05, fit_rows: train_val, only_datasets: &seven [body_site, rp_combined_phylum, rp_combined_order, rp_combined_genus, madelon, gisette, gemler_breast] }
+  varselrf_tv:     { timeout_hours: 2, fit_rows: train_val, only_datasets: *seven }
+  vsurf_tv:        { timeout_hours: 2, fit_rows: train_val, only_datasets: *seven }
   full:            {}
   random:          {}
 
 # Plan §6.3: ten seeds, five on the large lab tables where runtime demands it. One seed of all
 # eight methods on a 20,000 x 5,400 lab table costs ~55 min on the M2 Pro (Boruta ~16 min, L1
 # ~21 min), so the six lab tables use five seeds for every method; the bundled dataset uses ten.
-lab_seeds: &lab_seeds [0, 1, 2, 3, 4]
+# Ten seeds on the three combined tables for every method except varSelRF and VSURF (Tim, 2026-12-20),
+# which stay at seed 0 there (max_seeds on each combined table).
+lab_seeds: &lab_seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 # Seeds 1-4 run on the combined table only (2026-10-15): it is the table the manuscript used, and
 # the sequenced-genome (150k) and gut-MAG (90k) tables are its two halves, so they keep seed 0 as
 # a robustness check. This cuts the remaining run time from ~35 h to ~18 h.
@@ -62,6 +69,8 @@ lab_slow: &lab_slow
   vsurf: { timeout_hours: 1, n_cores: 4 }
   vsurf_ranger: { timeout_hours: 1 }
   varselrf: { timeout_hours: 1 }
+  vsurf_tv: { timeout_hours: 1, n_cores: 4 }
+  varselrf_tv: { timeout_hours: 1 }
 
 datasets:
   body_site:
@@ -165,7 +174,7 @@ datasets:
     scalability: false
     method_params: *lab_slow
     seeds: *lab_seeds
-    max_seeds: { l1_logistic: 1 }   # seed 0 only: ~45-90 min per run at 64-105 classes (Tim, 2026-10-16)
+    max_seeds: { varselrf: 1, vsurf: 1, vsurf_ranger: 1, varselrf_tv: 1, vsurf_tv: 1 }   # L1 cap of 2026-10-16 lifted (Tim, 2026-12-20: all methods)
 
   rp_150k_genus:
     name: "Reaction presence, sequenced genomes, genus"
@@ -178,7 +187,7 @@ datasets:
     feature_type: "binary (reaction presence)"
     scalability: false
     seeds: *half_seeds
-    max_seeds: { l1_logistic: 1 }   # seed 0 only: ~45-90 min per run at 64-105 classes (Tim, 2026-10-16)
+    max_seeds: { varselrf: 1, vsurf: 1, vsurf_ranger: 1, varselrf_tv: 1, vsurf_tv: 1 }   # L1 cap of 2026-10-16 lifted (Tim, 2026-12-20: all methods)
 
   rp_90k_genus:
     name: "Reaction presence, gut MAGs, genus"
@@ -191,7 +200,7 @@ datasets:
     feature_type: "binary (reaction presence)"
     scalability: false
     seeds: *half_seeds
-    max_seeds: { l1_logistic: 1 }   # seed 0 only: ~45-90 min per run at 64-105 classes (Tim, 2026-10-16)
+    max_seeds: { varselrf: 1, vsurf: 1, vsurf_ranger: 1, varselrf_tv: 1, vsurf_tv: 1 }   # L1 cap of 2026-10-16 lifted (Tim, 2026-12-20: all methods)
 
   # Public benchmarks (plan §6.1, 9-11), loaded with scikit-learn's fetch_openml and cached under
   # benchmarks/data/openml (git-ignored). The NIPS 2003 challenge never published which features
