@@ -48,6 +48,8 @@ METHOD_LABELS = {
     "vsurf_ranger": "VSURF (ranger engine)",
     "varselrf_tv": "varSelRF (training + validation rows)",
     "vsurf_tv": "VSURF (training + validation rows)",
+    "varselrf_light": "varSelRF (one tenth of the trees)",
+    "vsurf_light": "VSURF (one tenth of the trees)",
     "vita": "Vita",
     "rrf": "RRF",
     "full": "No selection",
@@ -437,7 +439,8 @@ def figure_reduction_vs_accuracy(per_run: pd.DataFrame, cfg: dict | None = None)
     nrows = int(np.ceil(len(datasets) / ncols))
     fig = Figure(figsize=(4.2 * ncols, 3.6 * nrows))
     axes = fig.subplots(nrows, ncols, squeeze=False)
-    markers = dict(zip(METHOD_ORDER, "o s ^ v D P < p d h > X * 8 1 2 3 4".split(), strict=True))
+    shapes = "o s ^ v D P < p d h > X * 8 1 2 3 4 + x".split()
+    markers = dict(zip(METHOD_ORDER, shapes, strict=True))
     for i, dataset in enumerate(datasets):
         ax = axes[i // ncols][i % ncols]
         sub = ok[ok["dataset"] == dataset]

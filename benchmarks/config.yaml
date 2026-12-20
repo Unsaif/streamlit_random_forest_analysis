@@ -52,6 +52,9 @@ methods:
   boruta_sqrt:     { max_iter: 100, perc: 100, alpha: 0.05, max_features: sqrt, only_datasets: [rp_combined_phylum] }
   varselrf_tv:     { timeout_hours: 2, fit_rows: train_val, only_datasets: *seven }
   vsurf_tv:        { timeout_hours: 2, fit_rows: train_val, only_datasets: *seven }
+  # varSelRF and VSURF with one tenth of their default trees (Tim, 2026-12-20), seeds 0-2.
+  varselrf_light:  { timeout_hours: 2, tree_fraction: 0.1, only_datasets: &light [body_site, madelon, gemler_breast] }
+  vsurf_light:     { timeout_hours: 2, tree_fraction: 0.1, only_datasets: *light }
   full:            {}
   random:          {}
 
@@ -236,3 +239,47 @@ datasets:
     openml_id: 1128
     target: Tissue
     feature_type: "continuous (microarray expression)"
+
+  # Small tables (Tim, 2026-12-20): stratified subsamples (seed 0) of 200 and 500 rows, five seeds.
+  # Classes need only 5 rows here, so the body site table keeps its two small classes (7 rows each at
+  # 200 rows); with the default of 10 they would be dropped.
+  body_site_n200:
+    name: "Reaction abundance, body site, 200 rows"
+    source: "APOLLO (bundled with FastForest), stratified subsample"
+    kind: csv
+    path: reaction_abundance_body_site.csv
+    target: "Body site"
+    feature_type: "continuous (reaction abundance)"
+    max_rows: 200
+    min_class_size: 5
+    seeds: &five [0, 1, 2, 3, 4]
+  body_site_n500:
+    name: "Reaction abundance, body site, 500 rows"
+    source: "APOLLO (bundled with FastForest), stratified subsample"
+    kind: csv
+    path: reaction_abundance_body_site.csv
+    target: "Body site"
+    feature_type: "continuous (reaction abundance)"
+    max_rows: 500
+    min_class_size: 5
+    seeds: *five
+  gemler_breast_n200:
+    name: "GEMLeR breast vs rest, 200 rows"
+    source: "OpenML 1128 (GEMLeR OVA_Breast), stratified subsample"
+    kind: openml
+    openml_id: 1128
+    target: Tissue
+    feature_type: "continuous (microarray expression)"
+    max_rows: 200
+    min_class_size: 5
+    seeds: *five
+  gemler_breast_n500:
+    name: "GEMLeR breast vs rest, 500 rows"
+    source: "OpenML 1128 (GEMLeR OVA_Breast), stratified subsample"
+    kind: openml
+    openml_id: 1128
+    target: Tissue
+    feature_type: "continuous (microarray expression)"
+    max_rows: 500
+    min_class_size: 5
+    seeds: *five

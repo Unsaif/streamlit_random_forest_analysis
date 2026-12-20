@@ -445,6 +445,8 @@ METHODS: dict[str, Callable[..., Selection]] = {
     "vsurf_ranger": _r_method("vsurf"),  # RFimplem: ranger in the config
     "varselrf_tv": _r_method("varselrf"),  # fit_rows: train_val in the config
     "vsurf_tv": _r_method("vsurf"),  # fit_rows: train_val in the config
+    "varselrf_light": _r_method("varselrf"),  # tree_fraction: 0.1 in the config
+    "vsurf_light": _r_method("vsurf"),  # tree_fraction: 0.1 in the config
     "vita": _r_method("vita"),
     "rrf": _r_method("rrf"),
     "full": full,

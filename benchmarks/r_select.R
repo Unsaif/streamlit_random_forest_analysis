@@ -42,7 +42,10 @@ t0 <- proc.time()[["elapsed"]]
 if (spec$method == "varselrf") {
   suppressPackageStartupMessages(library(varSelRF))
   # Package defaults: ntree 5000, then 2000 per step, 20% dropped per step, c.sd = 1.
-  fit <- varSelRF(as.matrix(frame), y, returnFirstForest = FALSE)
+  # tree_fraction scales both forest sizes (e.g. 0.1: 500 and 200 trees)
+  f <- param("tree_fraction", 1)
+  fit <- varSelRF(as.matrix(frame), y, ntree = round(5000 * f), ntreeIterat = round(2000 * f),
+                  returnFirstForest = FALSE)
   h <- fit$selec.history
   write_out(list(
     selected = I(positions(fit$selected.vars)), r_seconds = elapsed(t0), complete = TRUE,
@@ -60,24 +63,25 @@ if (spec$method == "varselrf") {
   common <- list(x = frame, y = y, RFimplem = impl, parallel = TRUE, ncores = cores,
                  verbose = FALSE)
   mtry <- max(floor(ncol(frame) / 3), 1)
+  f <- param("tree_fraction", 1) # scales the three forest sizes (0.1: 50, 10 and 10 trees)
   # ranger grows the large forests of the first step with threads, which share the table; the many
   # small forests of the second step run in forked processes with either engine.
   first_step <- if (impl == "ranger") "ranger" else "FORK"
   thres <- do.call(VSURF_thres, c(common, list(
-    ntree.thres = 500, mtry = mtry, nfor.thres = 20, nmin = 1, clusterType = first_step)))
+    ntree.thres = max(round(500 * f), 1), mtry = mtry, nfor.thres = 20, nmin = 1, clusterType = first_step)))
   result$threshold_set <- I(as.integer(thres$varselect.thres))
   result$seconds_threshold <- elapsed(t0)
   write_out(result)
   t1 <- proc.time()[["elapsed"]]
   interp <- do.call(VSURF_interp, c(common, list(
-    ntree.interp = 100, vars = thres$varselect.thres, nfor.interp = 10, nsd = 1,
+    ntree.interp = max(round(100 * f), 1), vars = thres$varselect.thres, nfor.interp = 10, nsd = 1,
     clusterType = "FORK")))
   result$interpretation_set <- I(as.integer(interp$varselect.interp))
   result$seconds_interpretation <- elapsed(t1)
   write_out(result)
   t2 <- proc.time()[["elapsed"]]
   pred <- do.call(VSURF_pred, c(common, list(
-    ntree.pred = 100, err.interp = interp$err.interp, varselect.interp = interp$varselect.interp,
+    ntree.pred = max(round(100 * f), 1), err.interp = interp$err.interp, varselect.interp = interp$varselect.interp,
     nfor.pred = 10, nmj = 1)))
   result$selected <- I(as.integer(pred$varselect.pred))
   result$seconds_prediction <- elapsed(t2)

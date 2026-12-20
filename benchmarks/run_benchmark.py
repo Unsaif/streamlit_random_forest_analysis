@@ -74,7 +74,17 @@ def machine_label() -> str:
     return platform.processor() or platform.machine()
 
 
-R_METHODS = {"varselrf", "vsurf", "vsurf_ranger", "varselrf_tv", "vsurf_tv", "vita", "rrf"}
+R_METHODS = {
+    "varselrf",
+    "vsurf",
+    "vsurf_ranger",
+    "varselrf_tv",
+    "vsurf_tv",
+    "varselrf_light",
+    "vsurf_light",
+    "vita",
+    "rrf",
+}
 
 
 class _TreeMemory:
@@ -371,8 +381,9 @@ def main(argv: list[str] | None = None) -> int:
             dcfg,
             root=ROOT,
             prepared_dir=prepared_dir,
-            comparison_max_rows=cfg["comparison_max_rows"],
-            min_class_size=cfg["min_class_size"],
+            # a dataset can ask for a smaller table (e.g. 200 rows) or keep smaller classes
+            comparison_max_rows=dcfg.get("max_rows", cfg["comparison_max_rows"]),
+            min_class_size=dcfg.get("min_class_size", cfg["min_class_size"]),
         )
         if args.prepare_only:
             continue

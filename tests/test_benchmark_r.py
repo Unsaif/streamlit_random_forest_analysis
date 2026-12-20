@@ -123,3 +123,13 @@ def test_r_methods_find_the_signal_and_are_reproducible(method):
     assert signal <= set(first.features) <= set(X.columns)
     assert first.features == second.features
     assert first.extra["r_seconds"] > 0 and first.extra["package_version"]
+
+
+@pytest.mark.parametrize("method", ["varselrf_light", "vsurf_light"])
+def test_r_methods_with_a_tenth_of_the_trees_run_and_are_reproducible(method):
+    if not _r_packages_available():
+        pytest.skip("the R packages of the benchmark are not installed")
+    first, _, X, *_ = _select(method, {"tree_fraction": 0.1})
+    second, *_ = _select(method, {"tree_fraction": 0.1})
+    assert first.features and set(first.features) <= set(X.columns)
+    assert first.features == second.features
