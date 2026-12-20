@@ -17,10 +17,8 @@ Run: `fastforest_mdi` and `full`, seed 0, all 13 tables, on the M4 Pro with the 
 (`m4pro_partial/seed0_reproduction_check.csv`). Feature sets and test metrics are identical to the
 M2 Pro's; times are indicative only and must not enter the paper's timing table.
 
-Not started: new-baseline results, bound sweep, sensitivity runs, paired tests and macro-F1 tables,
-the stable-core feature and its tests, figures, REPORT.md. `summarize.py` and `make_figures.py` do
-not know the new methods yet (labels, `r_seconds`). No tests cover the new code; the 92 existing
-tests passed before these changes and were not re-run after them.
+Update 2026-12-20: everything listed earlier as not started has been performed. The results, settings, and
+what timed out are in `REPORT.md`, and the generated tables in `TABLES.md`.
 
 ## Running, checking and stopping the benchmarks (M2 Pro, from 2026-12-16 19:07)
 

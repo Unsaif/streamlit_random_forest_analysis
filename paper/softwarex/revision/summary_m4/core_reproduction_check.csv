@@ -1,0 +1,15 @@
+dataset,method,seed,same_features,metrics_compared,max_abs_difference
+madelon,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+madelon,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+gemler_breast,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+gemler_breast,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+body_site,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+body_site,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+gisette,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+gisette,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+rp_combined_phylum,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+rp_combined_phylum,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+rp_combined_order,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+rp_combined_order,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+rp_combined_genus,fastforest_mdi,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
+rp_combined_genus,full,0,True,accuracy macro_f1 macro_precision macro_recall,0.0
