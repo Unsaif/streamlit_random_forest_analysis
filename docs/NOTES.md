@@ -163,6 +163,13 @@ and keeps intermediates small.
 
 ## Open questions
 
+- **Name clash (2026-12-20).** Two other projects use the name FastForest: a random forest method on arXiv
+  (Yates and Islam 2020, arXiv:2004.02423) and the PyPI package `fastforest` (fastai, fast approximate
+  forests in Rust, on PyPI since 2026-08, version 0.1.4), which also imports as `fastforest`. Tim's
+  decision: keep the name for the paper, cite and distinguish the arXiv method, and settle the PyPI name
+  (rename or a distribution name such as `fastforest-rf`) before publishing on PyPI. Until then the
+  package is installed from the repository only.
+
 1. ~~Target per lab dataset.~~ Resolved: taxonomy. Phylum and Order on all three
    reaction-presence tables (default accepted 2026-10-12), plus **Genus** added later the same
    day after the manuscript's Table 1 showed its APOLLO datasets used species/genus/family/class
