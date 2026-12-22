@@ -259,3 +259,14 @@ def test_selection_rf_params_overrides_max_features_only_when_given():
     assert _selection_rf_params(shared, {}) == shared
     assert _selection_rf_params(shared, {"max_features": "sqrt"})["max_features"] == "sqrt"
     assert shared["max_features"] == 0.5
+
+
+def test_integer_codes_encodes_only_non_numeric_columns():
+    from benchmarks.run_benchmark import integer_codes
+
+    numeric = pd.DataFrame({"a": [1.0, 2.0], "b": [3, 4]})
+    assert integer_codes(numeric) is numeric
+    mixed = pd.DataFrame({"a": [1.0, 2.0, 3.0], "c": ["y", "x", None]})
+    coded = integer_codes(mixed)
+    assert list(coded["c"]) == [1, 0, -1] and list(coded["a"]) == [1.0, 2.0, 3.0]
+    assert list(mixed["c"])[:2] == ["y", "x"]  # input unchanged

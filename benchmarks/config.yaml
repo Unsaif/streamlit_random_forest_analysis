@@ -283,3 +283,14 @@ datasets:
     max_rows: 500
     min_class_size: 5
     seeds: *five
+
+  # Public mixed-type table (Tim, 2026-12-20): German credit, 7 numeric and 13 categorical features;
+  # OpenML hands the categorical columns over as integer codes, which every method then sees.
+  mixed_type:
+    name: "German credit (mixed-type)"
+    source: "OpenML 31 (credit-g, UCI Statlog German Credit)"
+    kind: openml
+    openml_id: 31
+    target: class
+    feature_type: "mixed (7 numeric, 13 categorical as integer codes)"
+    seeds: *five

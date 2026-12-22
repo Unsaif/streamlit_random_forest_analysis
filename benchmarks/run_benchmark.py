@@ -124,6 +124,31 @@ class _TreeMemory:
 
 
 # ------------------------------------------------------------------------------ worker
+def integer_codes(X: pd.DataFrame) -> pd.DataFrame:
+    """Return ``X`` with its non-numeric columns replaced by integer codes.
+
+    Categories are sorted and missing values get the code -1. A table without such columns is
+    returned unchanged (the same object).
+
+    Parameters
+    ----------
+    X : pandas.DataFrame
+        Feature table.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Table with numeric columns only.
+    """
+    categorical = [c for c in X.columns if not pd.api.types.is_numeric_dtype(X[c])]
+    if not categorical:
+        return X
+    out = X.copy()
+    for c in categorical:
+        out[c] = pd.Categorical(X[c].astype("string")).codes.astype(np.int64)
+    return out
+
+
 def worker(spec_path: Path) -> int:
     """Run one (dataset, method, seed) and write its result file."""
     from sklearn.preprocessing import LabelEncoder
@@ -151,6 +176,14 @@ def worker(spec_path: Path) -> int:
     )
     load_seconds = time.perf_counter() - t_load
 
+    # Mixed-type tables: FastForest gets the table as it is (its own categorical handling); every
+    # other method and the evaluation forest get the categorical columns as integer codes.
+    X_raw, X = X, integer_codes(X)
+    if spec["method"].startswith("fastforest") or spec["method"] == "stable_core":
+        X_select = X_raw
+    else:
+        X_select = X
+
     method = METHODS[spec["method"]]
     context = {
         "fastforest": spec["fastforest"],
@@ -164,7 +197,7 @@ def worker(spec_path: Path) -> int:
     error = None
     try:
         selection = method(
-            X,
+            X_select,
             y,
             splits,
             seed=spec["seed"],
@@ -255,6 +288,7 @@ def _json_default(obj):
 
 
 import numpy as np  # noqa: E402  (used by worker; imported late to keep the CLI start fast)
+import pandas as pd  # noqa: E402
 
 
 # ------------------------------------------------------------------------------ driver
