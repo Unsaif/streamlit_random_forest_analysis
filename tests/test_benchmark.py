@@ -270,3 +270,23 @@ def test_integer_codes_encodes_only_non_numeric_columns():
     coded = integer_codes(mixed)
     assert list(coded["c"]) == [1, 0, -1] and list(coded["a"]) == [1.0, 2.0, 3.0]
     assert list(mixed["c"])[:2] == ["y", "x"]  # input unchanged
+
+
+def test_variants_do_not_change_the_holm_adjustment_of_the_main_methods():
+    import numpy as np
+
+    from benchmarks.summarize import paired_table
+
+    rng = np.random.default_rng(0)
+    rows = []
+    for seed in range(10):
+        for method, shift in (("fastforest_mdi", 0.0), ("boruta", -0.01), ("rrf", -0.02)):
+            rows.append({"dataset": "d", "seed": seed, "method": method, "status": "ok",
+                         "test_accuracy": 0.9 + shift + rng.normal(0, 0.001),
+                         "test_macro_f1": 0.9})  # fmt: skip
+    base = paired_table(pd.DataFrame(rows), metrics=("test_accuracy",))
+    extra = rows + [{**r, "method": "boruta_tv"} for r in rows if r["method"] == "boruta"]
+    more = paired_table(pd.DataFrame(extra), metrics=("test_accuracy",))
+    holm = base.set_index("method")["p_wilcoxon_holm"]
+    assert more.set_index("method")["p_wilcoxon_holm"][holm.index].tolist() == holm.tolist()
+    assert not np.isnan(more.set_index("method").loc["boruta_tv", "p_wilcoxon_holm"])

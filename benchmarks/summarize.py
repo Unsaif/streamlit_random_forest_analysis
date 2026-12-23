@@ -214,6 +214,11 @@ def signed_rank_p(differences) -> float:
 MIN_SEEDS_TO_TEST = 5
 
 
+def is_variant(method: str) -> bool:
+    """Whether ``method`` is a variant of a compared method (Holm-adjusted as its own family)."""
+    return method == "vsurf_ranger" or method.endswith(("_tv", "_sqrt", "_light"))
+
+
 def paired_table(
     per_run: pd.DataFrame,
     reference: str = "fastforest_mdi",
@@ -257,12 +262,19 @@ def paired_table(
                         "p_wilcoxon_holm": np.nan,
                     }
                 )
-            tests = [i for i, row in enumerate(block) if row["n"] >= MIN_SEEDS_TO_TEST]
-            order = sorted(tests, key=lambda i: block[i]["p_wilcoxon"])
-            running = 0.0
-            for rank, i in enumerate(order):
-                running = max(running, (len(order) - rank) * block[i]["p_wilcoxon"])
-                block[i]["p_wilcoxon_holm"] = min(1.0, running)
+            # The variants of the revision (other rows, other trees, other mtry) form a family of
+            # their own, so adding them does not change the adjustment of the main comparison.
+            for variant in (False, True):
+                tests = [
+                    i
+                    for i, row in enumerate(block)
+                    if row["n"] >= MIN_SEEDS_TO_TEST and is_variant(row["method"]) == variant
+                ]
+                order = sorted(tests, key=lambda i: block[i]["p_wilcoxon"])
+                running = 0.0
+                for rank, i in enumerate(order):
+                    running = max(running, (len(order) - rank) * block[i]["p_wilcoxon"])
+                    block[i]["p_wilcoxon_holm"] = min(1.0, running)
             rows.extend(block)
     return pd.DataFrame(rows)
 

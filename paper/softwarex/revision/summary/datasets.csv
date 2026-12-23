@@ -12,3 +12,8 @@ rp_90k_genus,"Reaction presence, gut MAGs, genus",APOLLO (Heinken et al. 2025),G
 madelon,Madelon (NIPS 2003),OpenML 1485 (UCI / NIPS 2003 feature selection challenge),Class,2600,2600,500,2,2,"continuous (synthetic; 20 relevant, 480 probes)",False
 gisette,Gisette (NIPS 2003),OpenML 41026 (UCI / NIPS 2003 feature selection challenge),class,7000,7000,5000,2,2,"integer pixels and pixel products (2,500 real, 2,500 probes)",False
 gemler_breast,GEMLeR breast vs rest (gene expression),OpenML 1128 (GEMLeR OVA_Breast),Tissue,1545,1545,10935,2,2,continuous (microarray expression),False
+body_site_n200,"Reaction abundance, body site, 200 rows","APOLLO (bundled with FastForest), stratified subsample",Body site,1957,200,8306,4,4,continuous (reaction abundance),True
+body_site_n500,"Reaction abundance, body site, 500 rows","APOLLO (bundled with FastForest), stratified subsample",Body site,1957,500,8306,4,4,continuous (reaction abundance),True
+gemler_breast_n200,"GEMLeR breast vs rest, 200 rows","OpenML 1128 (GEMLeR OVA_Breast), stratified subsample",Tissue,1545,200,10935,2,2,continuous (microarray expression),True
+gemler_breast_n500,"GEMLeR breast vs rest, 500 rows","OpenML 1128 (GEMLeR OVA_Breast), stratified subsample",Tissue,1545,500,10935,2,2,continuous (microarray expression),True
+mixed_type,German credit (mixed-type),"OpenML 31 (credit-g, UCI Statlog German Credit)",class,1000,1000,20,2,2,"mixed (7 numeric, 13 categorical as integer codes)",False
